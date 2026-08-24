@@ -4,6 +4,16 @@
 
 All notable changes to Hiking Trail Mapper. Both Chinese and English entries preserved from in-app CHANGELOG.
 
+## v3.0.3 — 2026-08-24
+
+**中文**
+
+- 重写中英文 README，按使用、功能、数据、开发和项目结构重新组织内容，删除重复说明、版本宣传和过时的内部术语。
+
+**English**
+
+- Rewrite the Chinese and English READMEs around usage, features, data, development, and project structure, removing repetition, release promotion, and stale internal terminology.
+
 ## v3.0.2 — 2026-08-20
 
 **中文**

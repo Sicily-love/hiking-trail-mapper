@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG = [
   {
+    version: 'v3.0.3',
+    date: '2026-08-24',
+    items: {
+      zh: ['重写中英文 README，按使用、功能、数据、开发和项目结构重新组织内容，删除重复说明、版本宣传和过时的内部术语。'],
+      en: ['Rewrite the Chinese and English READMEs around usage, features, data, development, and project structure, removing repetition, release promotion, and stale internal terminology.'],
+    },
+  },
+  {
     version: 'v3.0.2',
     date: '2026-08-20',
     items: {
