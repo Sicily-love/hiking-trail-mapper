@@ -1,5 +1,6 @@
 import type {RuntimeContext} from '../../app/runtime/context.ts';
 import type {LeafletNamespace, RuntimeTrackPoint, RuntimeTrail, RuntimeWaypoint} from '../../app/runtime/types.ts';
+import type {CampWeatherLocation} from '../../core/weather.ts';
 import {
   createLeafletMarkerRenderer,
   createLeafletTrackPointInspectionRenderer,
@@ -101,6 +102,11 @@ export interface MapRuntimeDependencies {
   language(): 'zh' | 'en';
   translate(key: string): string;
   openImage(source: string, caption: string): void;
+  mountCampWeather(
+    container: HTMLElement,
+    location: CampWeatherLocation,
+    onLayoutChange: () => void,
+  ): () => void;
   recordElevationBands(count: number): void;
   recordMarkerDiff(diff: LeafletMarkerDiffStats): void;
   recordMapStats(stats: MapRuntimeRenderStats): void;
@@ -285,6 +291,18 @@ export function createMapRuntime(dependencies: MapRuntimeDependencies): MapRunti
     const description = String(waypoint.description || (waypoint.name && waypoint.name !== waypoint.label ? waypoint.name : '') || '');
     const label = String(waypoint.label || waypoint.name || '');
     const original = event.originalEvent;
+    const attachedPoint = Number.isInteger(waypoint.gps_idx)
+      ? trail.track[Number(waypoint.gps_idx)]
+      : undefined;
+    const waypointElevation = Number.isFinite(Number(waypoint.elev))
+      ? Number(waypoint.elev)
+      : Number(attachedPoint?.[2]);
+    const weatherLocation:CampWeatherLocation = {
+      lat:Number(waypoint.lat),
+      lng:Number(waypoint.lng),
+      elevationM:Number.isFinite(waypointElevation) ? waypointElevation : undefined,
+      name:label,
+    };
     overlays.showWaypointCard({
       closeLabel:tooltipLabel('关闭标注点详情', 'Close waypoint details'),
       iconHtml:waypointIconMarkup(waypoint),
@@ -297,6 +315,13 @@ export function createMapRuntime(dependencies: MapRuntimeDependencies): MapRunti
       photo:typeof waypoint.photo === 'string' ? waypoint.photo : undefined,
       photoHint:waypoint.photo ? dependencies.translate('popup.clickPhotoZoom') : undefined,
       photoCaption:`${label} · ${waypoint.km ?? '-'}${dependencies.translate('header.km')} · ${waypoint.elev ?? '-'}m`,
+      mountContent:waypoint.tag === 'camp'
+        ? (container, onLayoutChange) => dependencies.mountCampWeather(
+            container,
+            weatherLocation,
+            onLayoutChange,
+          )
+        : undefined,
     }, {
       clientX:original?.clientX ?? viewport.innerWidth / 2,
       clientY:original?.clientY ?? viewport.innerHeight / 2,

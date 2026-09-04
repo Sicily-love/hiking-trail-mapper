@@ -6,7 +6,7 @@
 
 [中文](README.md) · [Open online](https://sicily-love.github.io/hiking-trail-mapper/) · [Features](docs/FEATURES.en.md)
 
-![version](https://img.shields.io/badge/version-v3.0.3-blue)
+![version](https://img.shields.io/badge/version-v3.1.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -44,6 +44,7 @@ GPX and GeoJSON are not parsed directly. Convert them to KML first.
 | Measure | Select and drag A/B points to inspect route distance, gain, loss, and elevation |
 | Itinerary | Adjust daily boundaries and calculate distance, elevation change, elevation range, and camp data |
 | Waypoints | Record a type, name, description, and optional image |
+| Camp weather | View a coordinate- and elevation-aware seven-day forecast from camp markers or itinerary camps, with Windy and meteoblue links |
 | Escape routes | Select part of the primary or another grouped track and assign it to one or more itinerary days |
 | Track stitching | Trim, reverse, order, and join track parts without counting gaps as distance or elevation change |
 | Undo and redo | Revert or restore track, segment, waypoint, escape-route, and stitching edits |
@@ -55,6 +56,8 @@ See [Features](docs/FEATURES.en.md) for detailed workflows.
 
 - Tracks, itineraries, and workspace settings are stored in the current browser's IndexedDB.
 - The PWA and standalone HTML can run the application and route tools offline; the satellite basemap is unavailable without a network connection.
+- Camp forecasts require a connection. Results are requested on demand and cached in memory for 30 minutes; Windy and meteoblue links open the camp coordinates in their weather maps.
+- A camp's latitude, longitude, and elevation are sent to Open-Meteo only when its forecast is opened.
 - The application has no project server for uploading tracks. Satellite tiles are still requested from the map provider.
 - Export an `.ors-project.json` backup before clearing browser data, changing browsers, or moving to another device.
 - KML and ZIP are suitable for exchanging routes with other map software, but they do not contain the complete workspace state.
@@ -91,7 +94,7 @@ src/
 ├── app/        Bootstrap, state, commands, and render scheduling
 ├── core/       DOM-free calculations and data models
 ├── features/   Measure, segment, waypoint, itinerary, and escape features
-├── adapters/   Leaflet, IndexedDB, file, and browser interfaces
+├── adapters/   Leaflet, IndexedDB, file, weather, and browser interfaces
 ├── ui/         Layout, sidebar, panels, and dialogs
 └── styles/     Component, layout, and theme styles
 ```
@@ -108,7 +111,7 @@ See [Architecture](docs/ARCHITECTURE.en.md) for module ownership and the boot se
 
 ## Version
 
-- Current version: v3.0.3
+- Current version: v3.1.0
 - Release history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License

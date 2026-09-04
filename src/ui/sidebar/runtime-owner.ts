@@ -18,7 +18,13 @@ export function createSidebarRuntime(dependencies: SidebarRuntimeDependencies) {
     reverseTrail, runtimeContext, sanitizeExternalHttpUrl, sanitizeHexColor, saveToStorage,
     setCurrentBase, setMeasureElevHint, showEscape, showToast, selectors, studioDialogs,
     switchGroup, tagColors, toggleSidebar, toggleTrailActive, toggleTrailBatch,
-    toggleTrailExpanded, trailController, trailGroup, waypointIconMarkup, wpMarkers} = dependencies;
+    toggleTrailExpanded, trailController, trailGroup, waypointIconMarkup, wpMarkers,
+    mountCampWeather} = dependencies;
+  const campWeatherCleanups = new Set<() => void>();
+  const disposeCampWeatherPanels = () => {
+    campWeatherCleanups.forEach(cleanup => cleanup());
+    campWeatherCleanups.clear();
+  };
   function renderPrimaryCard() {
     const card = document.getElementById('primary-card');
     const toolbarContext = document.getElementById('toolbar-context');
@@ -778,6 +784,7 @@ export function createSidebarRuntime(dependencies: SidebarRuntimeDependencies) {
 
   function buildDaysTab() {
     const tab = document.getElementById('tab-days');
+    disposeCampWeatherPanels();
     tab.innerHTML = '';
     // 只显示主轨迹的行程
     const trail = projectSelectors.trails().find((t: any) => t.id === selectors.primaryTrailId());
@@ -867,6 +874,51 @@ export function createSidebarRuntime(dependencies: SidebarRuntimeDependencies) {
             <div class="day-escape-slot"></div>
           </div>
         `;
+        const campRow = block.querySelector('.day-camp');
+        const dayBody = block.querySelector('.day-body');
+        if(campRow && dayBody && dayEndPoint
+          && Number.isFinite(Number(dayEndPoint[0]))
+          && Number.isFinite(Number(dayEndPoint[1]))) {
+          const weatherHost = document.createElement('div');
+          weatherHost.className = 'day-camp-weather';
+          weatherHost.hidden = true;
+          const weatherToggle = document.createElement('button');
+          weatherToggle.type = 'button';
+          weatherToggle.className = 'day-camp__weather-toggle';
+          weatherToggle.setAttribute('aria-expanded', 'false');
+          weatherToggle.append(createWorkbenchIcon(document, 'cloud-sun', {size:14}));
+          const weatherToggleLabel = document.createElement('span');
+          weatherToggleLabel.textContent = t('weather.show');
+          weatherToggle.append(weatherToggleLabel);
+          campRow.append(weatherToggle);
+          campRow.after(weatherHost);
+          let weatherCleanup:any = null;
+          const closeWeather = () => {
+            if(weatherCleanup) weatherCleanup();
+            weatherCleanup = null;
+            weatherHost.replaceChildren();
+            weatherHost.hidden = true;
+            weatherToggle.setAttribute('aria-expanded', 'false');
+            weatherToggleLabel.textContent = t('weather.show');
+          };
+          campWeatherCleanups.add(closeWeather);
+          weatherToggle.addEventListener('click', (event:Event) => {
+            event.stopPropagation();
+            if(weatherCleanup) {
+              closeWeather();
+              return;
+            }
+            weatherHost.hidden = false;
+            weatherToggle.setAttribute('aria-expanded', 'true');
+            weatherToggleLabel.textContent = t('weather.hide');
+            weatherCleanup = mountCampWeather(weatherHost, {
+              lat:Number(dayEndPoint[0]),
+              lng:Number(dayEndPoint[1]),
+              elevationM:Number.isFinite(campElevNum) ? campElevNum : undefined,
+              name:campName,
+            }, {autoLoad:true});
+          });
+        }
         tab.appendChild(block);
         block.querySelectorAll('.day-preview-target').forEach((el: any) => {
           el.addEventListener('click', (e: any) => {
@@ -1335,5 +1387,6 @@ export function createSidebarRuntime(dependencies: SidebarRuntimeDependencies) {
     selectedNearbyWaypointRefs, appendNearbyWaypointPicker, appendEscapeTools,
     applyEscapeFilters, appendEscapeRoutesForDay, buildLegend, activateSidebarTab,
     setMapMode, enterInteractionRenderMode, buildWaypointModeTagGrid, syncDisplayControls,
+    dispose:disposeCampWeatherPanels,
   });
 }

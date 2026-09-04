@@ -4,6 +4,18 @@
 
 All notable changes to Hiking Trail Mapper. Both Chinese and English entries preserved from in-app CHANGELOG.
 
+## v3.1.0 — 2026-09-04
+
+**中文**
+
+- 营地标注详情和每日行程扎营点新增按经纬度与海拔获取的未来 7 日天气，支持加载、失败、手动刷新与 30 分钟内存缓存。
+- 新增 Windy 与 meteoblue 营地坐标入口，并以真实 Chrome 覆盖地图天气卡、行程展开和响应式布局。
+
+**English**
+
+- Add coordinate- and elevation-aware seven-day forecasts to camp marker details and itinerary camps, including loading, error, manual refresh, and a 30-minute memory cache.
+- Add Windy and meteoblue coordinate links for camps, with real-Chrome coverage for map forecast cards, itinerary expansion, and responsive layout.
+
 ## v3.0.3 — 2026-08-24
 
 **中文**

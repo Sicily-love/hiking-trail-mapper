@@ -106,6 +106,7 @@ T('visual fixtures cover real Day, measurement, and segmentation states', () => 
   assert.ok(visual.includes('workbench-escape-plan.png'));
   assert.ok(visual.includes('workbench-escape-plan-mobile.png'));
   assert.ok(visual.includes('workbench-elevation-collapsed.png'));
+  assert.ok(visual.includes('workbench-camp-weather.png'));
   assert.ok(visual.includes('workbench-project-restore.png'));
   assert.ok(visual.includes('toolbarZoomOverlap'));
   assert.ok(visual.includes('primaryMiniCompact'));

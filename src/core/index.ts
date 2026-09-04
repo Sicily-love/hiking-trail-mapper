@@ -82,6 +82,19 @@ export {
 } from './elevation-profile.ts';
 
 export {
+  buildMeteoblueMapUrl,
+  buildOpenMeteoForecastUrl,
+  buildWindyLocationUrl,
+  campWeatherCondition,
+  parseOpenMeteoForecast,
+  type CampWeatherCondition,
+  type CampWeatherCurrent,
+  type CampWeatherDay,
+  type CampWeatherForecast,
+  type CampWeatherLocation,
+} from './weather.ts';
+
+export {
   classifyWaypointTag,
   enrichWaypoints,
   generateNextTrailId,

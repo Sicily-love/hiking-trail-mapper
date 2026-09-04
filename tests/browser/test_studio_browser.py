@@ -1515,6 +1515,62 @@ try:
           && addedWaypoint.tag === 'camp'
           && addedWaypoint.description === '状态机描述';
 
+        const originalFetch = window.fetch;
+        let weatherRequests = 0;
+        window.fetch = async (input, init) => {
+          if(!String(input).startsWith('https://api.open-meteo.com/v1/forecast')) {
+            return originalFetch(input, init);
+          }
+          weatherRequests += 1;
+          return {
+            ok:true,
+            status:200,
+            json:async () => ({
+              elevation:Math.round(addedWaypoint.elev || 0),
+              timezone:'Asia/Shanghai',
+              timezone_abbreviation:'GMT+8',
+              current:{time:'2026-09-04T12:00',temperature_2m:4.2,apparent_temperature:-0.8,weather_code:71,wind_speed_10m:18,wind_gusts_10m:34},
+              daily:{
+                time:['2026-09-04','2026-09-05','2026-09-06','2026-09-07','2026-09-08','2026-09-09','2026-09-10'],
+                weather_code:[71,2,61,3,0,80,95],
+                temperature_2m_max:[6,8,7,9,10,8,5],
+                temperature_2m_min:[-2,-1,0,1,2,0,-3],
+                precipitation_probability_max:[80,20,65,15,5,75,90],
+                precipitation_sum:[6,0,4,0,0,8,12],
+                snowfall_sum:[3,0,0,0,0,0,5],
+                wind_speed_10m_max:[31,20,24,18,16,28,40],
+                wind_gusts_10m_max:[52,36,44,30,28,48,68],
+              },
+            }),
+          };
+        };
+        stateActions.setDisplay('showLabel', true);
+        stateActions.setVisibleTag('camp', true);
+        setMapMode('waypoint');
+        drawWaypoints();
+        for(let attempt=0; attempt<20 && !wpMarkers[`${main.id}#${addedWaypoint.id}`]; attempt++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        const campMarker = wpMarkers[`${main.id}#${addedWaypoint.id}`];
+        campMarker?.fire('click', {
+          originalEvent:{clientX:innerWidth * .62, clientY:innerHeight * .35, stopPropagation(){}},
+        });
+        const campWeatherLoad = document.querySelector('#wp-photo-tip .camp-weather__load');
+        campWeatherLoad?.click();
+        for(let attempt=0; attempt<40 && !document.querySelector('#wp-photo-tip .camp-weather[data-state="ready"]'); attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 25));
+        }
+        const campWeatherCard = document.querySelector('#wp-photo-tip .camp-weather[data-state="ready"]');
+        const campWeatherLinks = [...(campWeatherCard?.querySelectorAll('.camp-weather__sources a') || [])];
+        summary.campWeatherCard = !!campMarker
+          && !!campWeatherLoad
+          && !!campWeatherCard
+          && campWeatherCard.querySelectorAll('.camp-weather-day').length === 7
+          && campWeatherCard.textContent.includes('Open-Meteo')
+          && campWeatherLinks.some(link => link.href.includes('windy.com'))
+          && campWeatherLinks.some(link => link.href.includes('meteoblue.com'));
+        document.querySelector('#wp-photo-tip .waypoint-card__close')?.click();
+
         addEscapeEnter();
         dispatchRuntimeInteraction('escape', {
           type:'tap', source:'leaflet', latlng:point(Math.floor(main.track.length * 0.2)),
@@ -1537,6 +1593,15 @@ try:
         summary.campNotDuplicated = !dayMetricLabels.includes('扎营点')
           && !!document.querySelector('#tab-days .day-camp')
           && !document.querySelector('#tab-days [data-waypoint-tag="camp"]');
+        const campWeatherToggle = document.querySelector('#tab-days .day-camp__weather-toggle');
+        campWeatherToggle?.click();
+        for(let attempt=0; attempt<10 && !document.querySelector('#tab-days .camp-weather[data-state="ready"]'); attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        summary.itineraryCampWeather = !!document.querySelector('#tab-days .camp-weather[data-state="ready"]')
+          && campWeatherToggle?.getAttribute('aria-expanded') === 'true'
+          && weatherRequests >= 1;
+        campWeatherToggle?.click();
         showTooltip(
           {originalEvent:{clientX:120, clientY:120}},
           main.track[0], main.track[Math.min(1, main.track.length - 1)], main,
@@ -1560,6 +1625,7 @@ try:
         summary.ownerInvalidated = !revalidateRuntimeInteractionOwner()
           && interactionManager.current.kind === 'idle'
           && !measureState.active;
+        window.fetch = originalFetch;
         return summary;
       })()
     """)
@@ -1577,6 +1643,8 @@ try:
             ('sidebarWaypointAlignment', '轨迹页侧栏的岔路、警示和其他图标对齐'),
             ('escapePreview', '下撤 A/B 选择进入 preview'),
             ('campNotDuplicated', 'Day 统计不再重复扎营点信息'),
+            ('campWeatherCard', '地图营地卡片显示 7 日天气和专业天气图链接'),
+            ('itineraryCampWeather', 'Day 扎营点按需展开同一天气预报'),
             ('trackCoordinates', '轨迹点信息显示经纬度'),
             ('dayReplacedEscape', 'Day 预览替换下撤'),
             ('dayToggleExit', '再次点击 Day 退出预览'),

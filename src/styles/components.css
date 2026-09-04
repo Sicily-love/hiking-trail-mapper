@@ -138,6 +138,10 @@
   color:#F4F7F5;
   backdrop-filter:blur(10px);
 }
+.waypoint-photo-card.has-weather {
+  width:min(356px,calc(100vw - 20px));
+  max-width:356px;
+}
 .waypoint-card__close {
   position:absolute;
   top:6px;
@@ -196,6 +200,220 @@
   color:#9FB0A5;
   font-size:9px;
 }
+.waypoint-card__content {
+  margin-top:9px;
+  border-top:1px solid rgba(255,255,255,.14);
+}
+
+.camp-weather {
+  --weather-line:var(--line,#D6DED7);
+  --weather-muted:var(--text-muted,#68786F);
+  --weather-text:var(--text,#17231E);
+  --weather-accent:var(--accent,#27634F);
+  color:var(--weather-text);
+  font-size:10px;
+}
+.camp-weather__header {
+  display:flex;
+  min-height:34px;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.camp-weather__header b {
+  font-size:11px;
+  font-weight:700;
+}
+.camp-weather__refresh {
+  display:grid;
+  width:30px;
+  height:30px;
+  flex:0 0 30px;
+  place-items:center;
+  padding:0;
+  border:1px solid var(--weather-line);
+  border-radius:4px;
+  background:transparent;
+  color:var(--weather-muted);
+  cursor:pointer;
+}
+.camp-weather__refresh[hidden] { display:none; }
+.camp-weather__refresh:hover,
+.camp-weather__refresh:focus-visible {
+  border-color:var(--weather-accent);
+  color:var(--weather-accent);
+}
+.camp-weather__refresh:disabled {
+  cursor:wait;
+  opacity:.5;
+}
+.camp-weather[data-state='loading'] .camp-weather__refresh svg {
+  animation:camp-weather-spin 1s linear infinite;
+}
+.camp-weather__location,
+.camp-weather__attribution,
+.camp-weather__caution {
+  color:var(--weather-muted);
+  font-size:9px;
+  line-height:1.45;
+}
+.camp-weather__location {
+  margin-bottom:7px;
+  font-variant-numeric:tabular-nums;
+}
+.camp-weather__loading,
+.camp-weather__error {
+  min-height:52px;
+  display:flex;
+  align-items:center;
+  padding:9px 0;
+  color:var(--weather-muted);
+  line-height:1.5;
+}
+.camp-weather__error { color:#B94736; }
+.camp-weather__prompt {
+  display:flex;
+  min-height:64px;
+  align-items:center;
+  gap:10px;
+  padding:8px 0;
+  color:var(--weather-muted);
+  line-height:1.45;
+}
+.camp-weather__prompt > span { flex:1 1 auto; }
+.camp-weather__load {
+  display:inline-flex;
+  min-height:32px;
+  flex:0 0 auto;
+  align-items:center;
+  gap:5px;
+  padding:0 9px;
+  border:1px solid var(--weather-accent);
+  border-radius:4px;
+  background:transparent;
+  color:var(--weather-accent);
+  font-size:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+.camp-weather__load:hover,
+.camp-weather__load:focus-visible { background:color-mix(in srgb,var(--weather-accent) 12%,transparent); }
+.camp-weather-current {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:7px 0 9px;
+  border-bottom:1px solid var(--weather-line);
+}
+.camp-weather-current__primary {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:6px;
+}
+.camp-weather-current__primary strong {
+  font-size:17px;
+  font-variant-numeric:tabular-nums;
+}
+.camp-weather-current__primary > span:last-child {
+  overflow:hidden;
+  color:var(--weather-muted);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.camp-weather-current__detail {
+  color:var(--weather-muted);
+  font-size:9px;
+  text-align:right;
+  white-space:nowrap;
+}
+.camp-weather-days { display:grid; }
+.camp-weather-day {
+  display:grid;
+  grid-template-columns:48px minmax(62px,1fr) 68px 82px;
+  min-height:30px;
+  align-items:center;
+  gap:5px;
+  border-bottom:1px solid var(--weather-line);
+  font-variant-numeric:tabular-nums;
+}
+.camp-weather-day__date {
+  color:var(--weather-muted);
+  font-weight:650;
+}
+.camp-weather-day__summary {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:4px;
+}
+.camp-weather-day__summary span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.camp-weather-day__summary svg { color:var(--weather-accent); }
+.camp-weather-day__temperature {
+  color:var(--weather-text);
+  font-weight:700;
+  text-align:right;
+  white-space:nowrap;
+}
+.camp-weather-day__metrics {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+  color:var(--weather-muted);
+  white-space:nowrap;
+}
+.camp-weather-metric {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+}
+.camp-weather-metric svg { flex:0 0 auto; }
+.camp-weather__attribution { margin-top:6px; }
+.camp-weather__sources {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:8px;
+}
+.camp-weather__sources > span {
+  margin-right:auto;
+  color:var(--weather-muted);
+  font-size:9px;
+}
+.camp-weather__sources a {
+  display:inline-flex;
+  min-height:28px;
+  align-items:center;
+  gap:3px;
+  padding:0 7px;
+  border:1px solid var(--weather-line);
+  border-radius:4px;
+  color:var(--weather-accent);
+  font-weight:650;
+  text-decoration:none;
+}
+.camp-weather__sources a:hover,
+.camp-weather__sources a:focus-visible { border-color:var(--weather-accent); }
+.camp-weather__caution {
+  margin-top:7px;
+  padding-top:7px;
+  border-top:1px dashed var(--weather-line);
+}
+.waypoint-photo-card .camp-weather {
+  --weather-line:rgba(255,255,255,.15);
+  --weather-muted:#AFC0B5;
+  --weather-text:#F4F7F5;
+  --weather-accent:#F8C56A;
+}
+.waypoint-photo-card .camp-weather__error { color:#FFB3A7; }
+
+@keyframes camp-weather-spin { to { transform:rotate(360deg); } }
 
 @media (pointer:coarse) {
   .waypoint-card__close {
@@ -207,6 +425,13 @@
     max-width:calc(100% - 48px);
     min-height:36px;
     padding-top:5px;
+  }
+
+  .camp-weather__refresh,
+  .camp-weather__load,
+  .camp-weather__sources a {
+    min-width:44px;
+    min-height:44px;
   }
 }
 
@@ -657,6 +882,38 @@ body { font-family:var(--sans); background:var(--bg-0); color:var(--text); font-
 .day-camp em {
   margin-left:auto; color:var(--text-dim); font-style:normal;
   font-variant-numeric:tabular-nums;
+}
+.day-camp__weather-toggle {
+  display:inline-flex;
+  min-height:28px;
+  flex:0 0 auto;
+  align-items:center;
+  gap:4px;
+  padding:0 7px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--bg-0);
+  color:var(--accent);
+  font-size:10px;
+  font-weight:650;
+  cursor:pointer;
+}
+.day-camp__weather-toggle:hover,
+.day-camp__weather-toggle:focus-visible,
+.day-camp__weather-toggle[aria-expanded='true'] {
+  border-color:var(--accent);
+  background:var(--accent-soft);
+}
+.day-camp-weather {
+  margin:-2px 0 11px;
+  padding:7px 0 10px;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+.day-camp-weather[hidden] { display:none; }
+
+@media (pointer:coarse) {
+  .day-camp__weather-toggle { min-height:44px; }
 }
 .day-preview-target { cursor:pointer; transition:background 0.15s, border-color 0.15s, box-shadow 0.15s; }
 .day-preview-target:hover { background:var(--bg-2); border-color:var(--accent); }

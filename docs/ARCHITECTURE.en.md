@@ -38,7 +38,7 @@ src/
 │       └── studio.ts             Shared map orchestration (~1,560 lines)
 ├── core/                         DOM-free domain algorithms and render models
 ├── features/                     Vertical feature controllers and data
-├── adapters/                     Leaflet, IndexedDB, file, and browser effects
+├── adapters/                     Leaflet, IndexedDB, file, weather, and browser effects
 ├── ui/                           Workbench, dialogs, sidebar/import owners, and UI components
 ├── styles/                       Layout, components, and theme
 └── vendor/                       Browser dependencies in the Vite graph
@@ -65,7 +65,8 @@ Trail, storage, file import/export, project archive/history runtime, waypoint, m
 - Leaflet adapters consume track/marker render models and update layers by diff;
 - the elevation renderer consumes a Canvas context, dimensions, and a downsampled model;
 - the IndexedDB adapter owns transactions and snapshots;
-- file/browser adapters own ZIP, Blob, ObjectURL, save-picker, and export-Canvas effects.
+- file/browser adapters own ZIP, Blob, ObjectURL, save-picker, and export-Canvas effects;
+- the weather adapter reads camp forecasts on demand from a fixed Open-Meteo HTTPS endpoint and keeps a short in-memory cache; pure core helpers build coordinate deep links.
 
 `features/waypoint/runtime-owner.ts` owns the waypoint editor, image reads, right-click/long-press gestures, and unified interaction session. `features/map/runtime-owner.ts` composes typed render models, Leaflet adapters, overlay UI, and track-point inspection for map tracks and markers. `ui/` controllers own the Lightbox zoom/drag/touch lifecycle and the collapsed-sidebar primary card. `studio.ts` no longer retains these listeners, timers, layer-diff updates, or position state.
 

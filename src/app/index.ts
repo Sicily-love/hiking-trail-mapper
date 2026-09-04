@@ -133,6 +133,12 @@ export {
   type FflateCodec,
 } from '../adapters/file.ts';
 export {
+  createCampWeatherClient,
+  type CampWeatherClient,
+  type CampWeatherClientOptions,
+  type CampWeatherLoadOptions,
+} from '../adapters/weather.ts';
+export {
   createStorageController,
   type StorageController,
   type StorageControllerDependencies,
@@ -235,6 +241,10 @@ export {
   type ImageLightboxDependencies,
   type ImageLightboxViewport,
 } from '../ui/lightbox.ts';
+export {
+  mountCampWeatherPanel,
+  type CampWeatherPanelOptions,
+} from '../ui/camp-weather.ts';
 export {
   createPrimaryMiniController,
   type PrimaryMiniController,

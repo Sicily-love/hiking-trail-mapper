@@ -11,6 +11,7 @@ Detailed feature list, interactions, shortcuts, and design considerations.
 - [Stitch existing trails](#stitch-existing-trails)
 - [Three coloring modes](#three-coloring-modes)
 - [Waypoint system](#waypoint-system)
+- [Camp weather](#camp-weather)
 - [Elevation chart](#elevation-chart)
 - [Trail grouping (v1.14.0+)](#trail-grouping-v1140)
 - [Batch group (v1.14.1)](#batch-group-v1141)
@@ -104,6 +105,17 @@ Classification rules: [references/tag-rules.md](../references/tag-rules.md)
   - Desktop: right-click on map → menu → pick tag / enter name
   - Mobile: long-press for 600ms → menu
 - **Snap-to-track**: manually added waypoints project to nearest GPS point on the primary track (visually glued to line, not floating)
+
+## Camp weather
+
+- A camp-marker detail card shows the coordinate-sharing notice before loading its seven-day forecast.
+- Every itinerary camp has a **Show weather** control. Its coordinates and elevation come from that day's endpoint and follow segment edits.
+- The compact forecast includes current conditions, apparent temperature, daily high/low temperature, precipitation probability, snowfall, and maximum wind.
+- Open-Meteo supplies the in-app forecast from latitude, longitude, and elevation, so the standalone HTML does not contain an API key. Results are cached in memory for 30 minutes and can be refreshed manually.
+- Windy and meteoblue controls open the camp coordinates in their detailed weather maps for model comparison.
+- Forecasts, external weather maps, and satellite imagery require a connection. Offline route data, measurement, and itinerary tools continue to work.
+
+Mountain forecasts are planning aids only. Check the latest forecast, warnings, and local information before departure.
 
 ## Elevation chart
 

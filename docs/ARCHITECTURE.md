@@ -38,7 +38,7 @@ src/
 │       └── studio.ts             共享地图编排（约 1560 行）
 ├── core/                         无 DOM 的领域算法与 render model
 ├── features/                     垂直功能 controller 与数据
-├── adapters/                     Leaflet、IndexedDB、文件与浏览器副作用
+├── adapters/                     Leaflet、IndexedDB、文件、天气与浏览器副作用
 ├── ui/                           Workbench、dialog、sidebar/import owner 与 UI 组件
 ├── styles/                       布局、组件和主题
 └── vendor/                       进入 Vite 模块图的浏览器依赖
@@ -65,7 +65,8 @@ trail、storage、file import/export、project archive/history runtime、waypoin
 - Leaflet adapter 接收 track/marker render model，并差异更新图层；
 - elevation renderer 接收 Canvas context、尺寸和降采样 model；
 - IndexedDB adapter 负责事务与 snapshot；
-- file/browser adapter 负责 ZIP、Blob、ObjectURL、保存选择器和导出画布。
+- file/browser adapter 负责 ZIP、Blob、ObjectURL、保存选择器和导出画布；
+- weather adapter 通过固定的 Open-Meteo HTTPS 端点按需读取营地预报，并在内存中限时缓存；经纬度深链由纯 core 函数生成。
 
 标注点编辑器、图片读取、右键/长按手势与统一交互会话由 `features/waypoint/runtime-owner.ts` 持有。地图轨迹、Marker、提示卡与轨迹点检查由 `features/map/runtime-owner.ts` 统一组装 typed render model、Leaflet adapter 和 overlay controller。Lightbox 的缩放/拖动/触摸生命周期与侧栏收起后的主轨迹浮卡由 `ui/` controller 持有；`studio.ts` 不再持有这些 listener、timer、图层差异更新或位置状态。
 

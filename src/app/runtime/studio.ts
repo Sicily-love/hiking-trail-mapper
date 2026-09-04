@@ -419,6 +419,21 @@ export function startStudioRuntime(
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {attribution:'© Esri', maxZoom:18}),
   };
   let currentBase = baseLayers.sat.addTo(map);
+  const campWeatherClient = HTM_APP.createCampWeatherClient({
+    fetcher:(input, init) => window.fetch(input, init),
+  });
+  const mountCampWeather = (
+    container: HTMLElement,
+    location: HTM_CORE.CampWeatherLocation,
+    options: {autoLoad?: boolean; onLayoutChange?: () => void} = {},
+  ) => HTM_APP.mountCampWeatherPanel(container, location, {
+    document,
+    client:campWeatherClient,
+    language:() => getCurrentLang() === 'en' ? 'en' : 'zh',
+    translate:t,
+    autoLoad:options.autoLoad,
+    onLayoutChange:options.onLayoutChange,
+  });
 
   /* ============ Layer groups ============ */
   const trackLayer = L.layerGroup().addTo(map);
@@ -450,6 +465,8 @@ export function startStudioRuntime(
     language:() => getCurrentLang() === 'en' ? 'en' : 'zh',
     translate:t,
     openImage:(source, caption) => openLightbox(source, caption),
+    mountCampWeather:(container, location, onLayoutChange) =>
+      mountCampWeather(container, location, {onLayoutChange}),
     recordElevationBands:count => { renderRuntimeStats.elevationBands = count; },
     recordMarkerDiff:diff => { renderRuntimeStats.markers = diff; },
     recordMapStats:stats => { renderRuntimeStats.map = stats; },
@@ -1032,7 +1049,7 @@ export function startStudioRuntime(
     sanitizeHexColor, saveToStorage, setMeasureElevHint, showEscape, showToast,
     studioDialogs, switchGroup, tagColors, toggleSidebar, toggleTrailActive,
     toggleTrailBatch, toggleTrailExpanded, trailController, trailGroup,
-    waypointIconMarkup, wpMarkers,
+    waypointIconMarkup, wpMarkers, mountCampWeather,
   });
   const {
     renderPrimaryCard, primaryMiniController, clampPrimaryMiniPosition,
@@ -1208,6 +1225,7 @@ export function startStudioRuntime(
   runtimeLifecycle.add(() => runtimeCommands.dispose());
   runtimeLifecycle.add(() => renderRuntime.dispose());
   runtimeLifecycle.add(() => storageController.dispose());
+  runtimeLifecycle.add(() => sidebarRuntime.dispose());
   runtimeLifecycle.add(() => mapRuntime.dispose());
   runtimeLifecycle.add(() => mapInteractionInput.destroy());
   runtimeLifecycle.add(() => waypointRuntime.dispose());

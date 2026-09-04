@@ -139,6 +139,9 @@ run_python_with_websocket "$ROOT/tests/visual/capture_workbench.py" "$TMP_CHECK_
 [ -f "$TMP_CHECK_DIR/visual/workbench-waypoint-card.png" ] || {
   cat "$TMP_CHECK_DIR/visual.log"; fail "视觉回归缺少标注点信息卡截图"
 }
+[ -f "$TMP_CHECK_DIR/visual/workbench-camp-weather.png" ] || {
+  cat "$TMP_CHECK_DIR/visual.log"; fail "视觉回归缺少营地天气截图"
+}
 ok "  桌面、移动端与核心交互截图通过"
 
 # Final manifest validation stays read-only and verifies the browser-tested bytes.

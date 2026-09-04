@@ -25,6 +25,10 @@ export interface WaypointCardModel {
   photo?: string;
   photoHint?: string;
   photoCaption?: string;
+  mountContent?: (
+    container: HTMLElement,
+    onLayoutChange: () => void,
+  ) => void | (() => void);
 }
 
 export interface MapOverlayControllerOptions {
@@ -70,6 +74,7 @@ export function createMapOverlayController(options: MapOverlayControllerOptions)
   const waypointCard = options.document.getElementById('wp-photo-tip');
   if(!tooltip || !waypointCard) throw new Error('Map overlay elements are missing');
   let disposed = false;
+  let waypointCardCleanup:(() => void) | null = null;
 
   const visibleMapBounds = (): OverlayBounds => {
     const mapRect = options.document.getElementById('map')?.getBoundingClientRect();
@@ -118,8 +123,11 @@ export function createMapOverlayController(options: MapOverlayControllerOptions)
   };
 
   const hideWaypointCard = () => {
+    waypointCardCleanup?.();
+    waypointCardCleanup = null;
     waypointCard.style.display = 'none';
     waypointCard.style.pointerEvents = 'none';
+    waypointCard.classList.remove('has-weather');
     waypointCard.replaceChildren();
   };
 
@@ -146,7 +154,10 @@ export function createMapOverlayController(options: MapOverlayControllerOptions)
 
   const showWaypointCard = (model: WaypointCardModel, anchor: MapOverlayAnchor) => {
     if(disposed) return;
+    waypointCardCleanup?.();
+    waypointCardCleanup = null;
     waypointCard.replaceChildren();
+    waypointCard.classList.toggle('has-weather', Boolean(model.mountContent));
 
     const close = options.document.createElement('button');
     close.type = 'button';
@@ -216,6 +227,14 @@ export function createMapOverlayController(options: MapOverlayControllerOptions)
 
     waypointCard.style.display = 'block';
     waypointCard.style.pointerEvents = 'auto';
+    if(model.mountContent) {
+      const content = options.document.createElement('div');
+      content.className = 'waypoint-card__content';
+      waypointCard.appendChild(content);
+      waypointCardCleanup = model.mountContent(content, () => {
+        if(waypointCard.style.display !== 'none') positionInsideMap(waypointCard, anchor, 'card');
+      }) || null;
+    }
     positionInsideMap(waypointCard, anchor, 'card');
   };
 

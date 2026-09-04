@@ -585,8 +585,18 @@ try:
     time.sleep(0.1)
 
     waypoint_card_state = evaluate("""
-      (() => {
-        const marker = Object.values(wpMarkers)[0];
+      (async () => {
+        const main = DATA.trails.find(trail => trail.id === state.primaryTrailId);
+        const waypoint = main?.waypoints?.find(item => item.tag !== 'camp') || main?.waypoints?.[0];
+        if(!waypoint) return false;
+        stateActions.setDisplay('showLabel', true);
+        stateActions.setVisibleTag(waypoint.tag || 'other', true);
+        setMapMode('waypoint');
+        drawWaypoints();
+        for(let attempt=0; attempt<20 && !wpMarkers[`${main.id}#${waypoint.id}`]; attempt++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        const marker = waypoint ? wpMarkers[`${main.id}#${waypoint.id}`] : null;
         if(!marker) return false;
         marker.fire('click', {
           originalEvent:{clientX:innerWidth * .58, clientY:innerHeight * .34, stopPropagation(){}},
@@ -605,6 +615,74 @@ try:
     waypoint_card_shot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
     (OUTPUT / "workbench-waypoint-card.png").write_bytes(base64.b64decode(waypoint_card_shot["result"]["data"]))
     evaluate("document.querySelector('#wp-photo-tip .waypoint-card__close')?.click()")
+    time.sleep(0.1)
+
+    camp_weather_started = evaluate("""
+      (() => {
+        const main = DATA.trails.find(trail => trail.id === state.primaryTrailId);
+        const camp = main?.waypoints?.find(item => item.tag === 'camp');
+        const marker = camp ? wpMarkers[`${main.id}#${camp.id}`] : null;
+        if(!marker) return false;
+        window.__visualOriginalFetch = window.fetch;
+        window.fetch = async input => {
+          if(!String(input).startsWith('https://api.open-meteo.com/v1/forecast')) {
+            return window.__visualOriginalFetch(input);
+          }
+          return {
+            ok:true,
+            status:200,
+            json:async () => ({
+              elevation:Math.round(camp.elev || 4300),
+              timezone:'Asia/Shanghai',
+              timezone_abbreviation:'GMT+8',
+              current:{time:'2026-09-04T12:00',temperature_2m:3.4,apparent_temperature:-1.2,weather_code:71,wind_speed_10m:19,wind_gusts_10m:34},
+              daily:{
+                time:['2026-09-04','2026-09-05','2026-09-06','2026-09-07','2026-09-08','2026-09-09','2026-09-10'],
+                weather_code:[71,2,61,3,0,80,95],
+                temperature_2m_max:[6,8,7,9,10,8,5],
+                temperature_2m_min:[-2,-1,0,1,2,0,-3],
+                precipitation_probability_max:[80,20,65,15,5,75,90],
+                precipitation_sum:[6,0,4,0,0,8,12],
+                snowfall_sum:[3,0,0,0,0,0,5],
+                wind_speed_10m_max:[31,20,24,18,16,28,40],
+                wind_gusts_10m_max:[52,36,44,30,28,48,68],
+              },
+            }),
+          };
+        };
+        marker.fire('click', {
+          originalEvent:{clientX:innerWidth * .64, clientY:innerHeight * .34, stopPropagation(){}},
+        });
+        document.querySelector('#wp-photo-tip .camp-weather__load')?.click();
+        return true;
+      })()
+    """)
+    time.sleep(0.35)
+    camp_weather_state = evaluate("""
+      (() => {
+        const card = document.getElementById('wp-photo-tip');
+        const weather = card?.querySelector('.camp-weather[data-state="ready"]');
+        const rect = card?.getBoundingClientRect();
+        const links = [...(weather?.querySelectorAll('.camp-weather__sources a') || [])];
+        return !!weather && !!rect
+          && weather.querySelectorAll('.camp-weather-day').length === 7
+          && weather.textContent.includes('Open-Meteo')
+          && links.some(link => link.href.includes('windy.com'))
+          && links.some(link => link.href.includes('meteoblue.com'))
+          && rect.left >= 0 && rect.top >= 0
+          && rect.right <= innerWidth && rect.bottom <= innerHeight
+          && card.scrollWidth <= card.clientWidth;
+      })()
+    """)
+    camp_weather_shot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
+    (OUTPUT / "workbench-camp-weather.png").write_bytes(base64.b64decode(camp_weather_shot["result"]["data"]))
+    evaluate("""
+      (() => {
+        document.querySelector('#wp-photo-tip .waypoint-card__close')?.click();
+        if(window.__visualOriginalFetch) window.fetch = window.__visualOriginalFetch;
+        delete window.__visualOriginalFetch;
+      })()
+    """)
     time.sleep(0.1)
 
     evaluate("""
@@ -983,7 +1061,7 @@ try:
         all(height >= 44 for height in mobile_segment_state.get("buttonHeights", [])),
     ])
     toast_state_valid = all(toast_state.values())
-    if not long_name_state.get("valid") or not import_dialog_state or not group_state or not day_state or not measure_state_valid or not segment_state or not mobile_segment_valid or not escape_state or not mobile_escape_state or not waypoint_dialog_state or not waypoint_card_state or not mobile_overlay_state.get("valid") or not dialog_state or not restore_dialog_state or not stitch_dialog_state or not toast_state_valid or not mobile_dialog_state or not elevation_collapse_valid or not sheet_state:
+    if not long_name_state.get("valid") or not import_dialog_state or not group_state or not day_state or not measure_state_valid or not segment_state or not mobile_segment_valid or not escape_state or not mobile_escape_state or not waypoint_dialog_state or not waypoint_card_state or not camp_weather_started or not camp_weather_state or not mobile_overlay_state.get("valid") or not dialog_state or not restore_dialog_state or not stitch_dialog_state or not toast_state_valid or not mobile_dialog_state or not elevation_collapse_valid or not sheet_state:
         invalid.append("interaction-states")
     if invalid:
         print(json.dumps({
@@ -998,6 +1076,7 @@ try:
             "mobileEscape":bool(mobile_escape_state),
             "waypointDialog":bool(waypoint_dialog_state),
             "waypointCard":bool(waypoint_card_state),
+            "campWeather":bool(camp_weather_state),
             "mobileOverlay":mobile_overlay_state,
             "dialog":bool(dialog_state),
             "restoreDialog":bool(restore_dialog_state),
