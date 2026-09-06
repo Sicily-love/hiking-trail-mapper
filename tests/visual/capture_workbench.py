@@ -636,6 +636,18 @@ try:
               timezone:'Asia/Shanghai',
               timezone_abbreviation:'GMT+8',
               current:{time:'2026-09-04T12:00',temperature_2m:3.4,apparent_temperature:-1.2,weather_code:71,wind_speed_10m:19,wind_gusts_10m:34},
+              hourly:{
+                time:Array.from({length:169}, (_, i) => new Date(Date.UTC(2026,8,4,i)).toISOString().slice(0,16)),
+                temperature_2m:Array.from({length:169}, (_, i) => Math.round(4 * Math.sin(i / 4))),
+                weather_code:Array(169).fill(61),
+                precipitation_probability:Array.from({length:169}, (_, i) => i % 24 >= 13 && i % 24 <= 17 ? 90 : 10),
+                precipitation:Array.from({length:169}, (_, i) => i % 24 === 14 ? 3 : 0),
+                rain:Array.from({length:169}, (_, i) => i % 24 === 14 ? 2.3 : 0),
+                showers:Array.from({length:169}, (_, i) => i % 24 === 14 ? 0.7 : 0),
+                snowfall:Array.from({length:169}, (_, i) => i % 24 === 15 ? 0.2 : 0),
+                wind_speed_10m:Array.from({length:169}, (_, i) => i % 24 === 14 ? 50 : 10 + i % 12),
+                wind_gusts_10m:Array.from({length:169}, (_, i) => i % 24 === 14 ? 70 : 20 + i % 12),
+              },
               daily:{
                 time:['2026-09-04','2026-09-05','2026-09-06','2026-09-07','2026-09-08','2026-09-09','2026-09-10'],
                 weather_code:[71,2,61,3,0,80,95],
@@ -660,18 +672,63 @@ try:
     time.sleep(0.35)
     camp_weather_state = evaluate("""
       (() => {
-        const card = document.getElementById('wp-photo-tip');
-        const weather = card?.querySelector('.camp-weather[data-state="ready"]');
-        const rect = card?.getBoundingClientRect();
-        const links = [...(weather?.querySelectorAll('.camp-weather__sources a') || [])];
-        return !!weather && !!rect
-          && weather.querySelectorAll('.camp-weather-day').length === 7
-          && weather.textContent.includes('Open-Meteo')
-          && links.some(link => link.href.includes('windy.com'))
-          && links.some(link => link.href.includes('meteoblue.com'))
-          && rect.left >= 0 && rect.top >= 0
-          && rect.right <= innerWidth && rect.bottom <= innerHeight
-          && card.scrollWidth <= card.clientWidth;
+        const inspect = () => {
+          const card = document.getElementById('wp-photo-tip');
+          const weather = card?.querySelector('.camp-weather[data-state="ready"]');
+          const rect = card?.getBoundingClientRect();
+          const links = [...(weather?.querySelectorAll('.camp-weather__sources a') || [])];
+          const rows = [...(weather?.querySelectorAll('.camp-weather-day') || [])];
+          const overlaps = (left, right) => {
+            const a = left.getBoundingClientRect();
+            const b = right.getBoundingClientRect();
+            return a.left < b.right - .5 && a.right > b.left + .5
+              && a.top < b.bottom - .5 && a.bottom > b.top + .5;
+          };
+          const separate = nodes => nodes.every((node, index) =>
+            nodes.slice(index + 1).every(other => !overlaps(node, other))
+          );
+          const currentReadings = [...(weather?.querySelectorAll('.camp-weather-current__detail > .camp-weather-reading') || [])];
+          const hourlyRows = [...(weather?.querySelectorAll('.camp-weather-hour') || [])];
+          const hourlyNoOverlap = hourlyRows.length > 0 && hourlyRows.every(row => {
+            const metrics = [...row.querySelectorAll('.camp-weather-reading')];
+            const overview = [...row.querySelector('.camp-weather-hour__overview').children];
+            return metrics.length === 3 && separate(metrics) && separate(overview)
+              && metrics.every(metric => separate([...metric.children]));
+          });
+          const noOverlap = currentReadings.length === 3
+            && separate(currentReadings)
+            && rows.every(row => {
+              const overview = [
+                row.querySelector('.camp-weather-day__date'),
+                row.querySelector('.camp-weather-day__summary'),
+                row.querySelector('.camp-weather-day__temperature'),
+              ].filter(Boolean);
+              const readings = [...row.querySelectorAll('.camp-weather-day__metrics > .camp-weather-reading')];
+              return overview.length === 3 && readings.length === 4
+                && separate(overview) && separate(readings);
+            });
+          const overflowNodes = [
+            weather,
+            weather?.querySelector('.camp-weather-current__detail'),
+            ...rows,
+            ...rows.map(row => row.querySelector('.camp-weather-day__metrics')),
+            ...hourlyRows,
+            ...hourlyRows.flatMap(row => [...row.querySelectorAll('.camp-weather-hour__metrics, .camp-weather-reading')]),
+          ].filter(Boolean);
+          const noHorizontalOverflow = overflowNodes.every(node => node.scrollWidth <= node.clientWidth + 1);
+          const valid = !!weather && !!rect
+            && rows.length === 7
+            && weather.textContent.includes('Open-Meteo')
+            && links.some(link => link.href.includes('windy.com'))
+            && links.some(link => link.href.includes('meteoblue.com'))
+            && rect.left >= 0 && rect.top >= 0
+            && rect.right <= innerWidth && rect.bottom <= innerHeight
+            && card.scrollWidth <= card.clientWidth
+            && noOverlap && noHorizontalOverflow && hourlyNoOverlap;
+          return {valid, noOverlap, noHorizontalOverflow, hourlyNoOverlap, rowCount:rows.length, hourlyRows:hourlyRows.length};
+        };
+        window.__visualInspectCampWeather = inspect;
+        return inspect();
       })()
     """)
     camp_weather_shot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
@@ -684,6 +741,49 @@ try:
       })()
     """)
     time.sleep(0.1)
+
+    cdp("Emulation.setDeviceMetricsOverride", {"width": 360, "height": 800, "deviceScaleFactor": 1, "mobile": True})
+    cdp("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+    evaluate("""
+      (() => {
+        toggleSidebar(false);
+        const elevation = document.getElementById('elev-bar');
+        if(elevation && !elevation.classList.contains('collapsed')) document.getElementById('elev-toggle')?.click();
+        window.dispatchEvent(new Event('resize'));
+        map.invalidateSize({pan:false, animate:false});
+        const main = DATA.trails.find(trail => trail.id === state.primaryTrailId);
+        const camp = main?.waypoints?.find(item => item.tag === 'camp');
+        const marker = camp ? wpMarkers[`${main.id}#${camp.id}`] : null;
+        marker?.fire('click', {
+          originalEvent:{clientX:innerWidth * .55, clientY:innerHeight * .3, stopPropagation(){}},
+        });
+        document.querySelector('#wp-photo-tip .camp-weather__load')?.click();
+      })()
+    """)
+    time.sleep(0.35)
+    evaluate("""
+      (() => {
+        const card = document.getElementById('wp-photo-tip');
+        const toolbar = card?.querySelector('.camp-weather-hourly__toolbar');
+        if(card && toolbar) card.scrollTop += toolbar.getBoundingClientRect().top - card.getBoundingClientRect().top - 12;
+      })()
+    """)
+    mobile_camp_weather_state = evaluate("window.__visualInspectCampWeather?.()")
+    mobile_camp_weather_shot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
+    (OUTPUT / "workbench-camp-weather-mobile.png").write_bytes(base64.b64decode(mobile_camp_weather_shot["result"]["data"]))
+    evaluate("document.querySelector('#wp-photo-tip .waypoint-card__close')?.click()")
+    cdp("Emulation.setDeviceMetricsOverride", {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False})
+    cdp("Emulation.setTouchEmulationEnabled", {"enabled": False, "maxTouchPoints": 1})
+    evaluate("""
+      (() => {
+        const elevation = document.getElementById('elev-bar');
+        if(elevation?.classList.contains('collapsed')) document.getElementById('elev-toggle')?.click();
+        window.dispatchEvent(new Event('resize'));
+        map.invalidateSize({pan:false, animate:false});
+        delete window.__visualInspectCampWeather;
+      })()
+    """)
+    time.sleep(0.2)
 
     evaluate("""
       (() => {
@@ -872,6 +972,7 @@ try:
     hide_transient_ui()
 
     cdp("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": True})
+    cdp("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
     evaluate("toggleSidebar(true)")
     time.sleep(0.4)
     sheet_state = evaluate("""
@@ -1061,7 +1162,7 @@ try:
         all(height >= 44 for height in mobile_segment_state.get("buttonHeights", [])),
     ])
     toast_state_valid = all(toast_state.values())
-    if not long_name_state.get("valid") or not import_dialog_state or not group_state or not day_state or not measure_state_valid or not segment_state or not mobile_segment_valid or not escape_state or not mobile_escape_state or not waypoint_dialog_state or not waypoint_card_state or not camp_weather_started or not camp_weather_state or not mobile_overlay_state.get("valid") or not dialog_state or not restore_dialog_state or not stitch_dialog_state or not toast_state_valid or not mobile_dialog_state or not elevation_collapse_valid or not sheet_state:
+    if not long_name_state.get("valid") or not import_dialog_state or not group_state or not day_state or not measure_state_valid or not segment_state or not mobile_segment_valid or not escape_state or not mobile_escape_state or not waypoint_dialog_state or not waypoint_card_state or not camp_weather_started or not (camp_weather_state and camp_weather_state.get("valid")) or not (mobile_camp_weather_state and mobile_camp_weather_state.get("valid")) or not mobile_overlay_state.get("valid") or not dialog_state or not restore_dialog_state or not stitch_dialog_state or not toast_state_valid or not mobile_dialog_state or not elevation_collapse_valid or not sheet_state:
         invalid.append("interaction-states")
     if invalid:
         print(json.dumps({
@@ -1076,7 +1177,8 @@ try:
             "mobileEscape":bool(mobile_escape_state),
             "waypointDialog":bool(waypoint_dialog_state),
             "waypointCard":bool(waypoint_card_state),
-            "campWeather":bool(camp_weather_state),
+            "campWeather":camp_weather_state,
+            "mobileCampWeather":mobile_camp_weather_state,
             "mobileOverlay":mobile_overlay_state,
             "dialog":bool(dialog_state),
             "restoreDialog":bool(restore_dialog_state),

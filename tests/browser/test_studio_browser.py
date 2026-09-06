@@ -1530,6 +1530,18 @@ try:
               timezone:'Asia/Shanghai',
               timezone_abbreviation:'GMT+8',
               current:{time:'2026-09-04T12:00',temperature_2m:4.2,apparent_temperature:-0.8,weather_code:71,wind_speed_10m:18,wind_gusts_10m:34},
+              hourly:{
+                time:Array.from({length:169}, (_, i) => new Date(Date.UTC(2026,8,4,i)).toISOString().slice(0,16)),
+                temperature_2m:Array.from({length:169}, (_, i) => i % 24 - 10),
+                weather_code:Array(169).fill(61),
+                precipitation_probability:Array.from({length:169}, (_, i) => i % 24 === 14 ? 90 : 0),
+                precipitation:Array.from({length:169}, (_, i) => i % 24 === 14 ? 3 : 0),
+                rain:Array.from({length:169}, (_, i) => i % 24 === 14 ? 2.3 : 0),
+                showers:Array.from({length:169}, (_, i) => i % 24 === 14 ? 0.7 : 0),
+                snowfall:Array.from({length:169}, (_, i) => i % 24 === 15 ? 0.2 : 0),
+                wind_speed_10m:Array.from({length:169}, (_, i) => i % 24 === 14 ? 50 : 10),
+                wind_gusts_10m:Array.from({length:169}, (_, i) => i % 24 === 14 ? 70 : 20),
+              },
               daily:{
                 time:['2026-09-04','2026-09-05','2026-09-06','2026-09-07','2026-09-08','2026-09-09','2026-09-10'],
                 weather_code:[71,2,61,3,0,80,95],
@@ -1537,7 +1549,7 @@ try:
                 temperature_2m_min:[-2,-1,0,1,2,0,-3],
                 precipitation_probability_max:[80,20,65,15,5,75,90],
                 precipitation_sum:[6,0,4,0,0,8,12],
-                snowfall_sum:[3,0,0,0,0,0,5],
+                snowfall_sum:[0.2,0,0,0,0,0,5],
                 wind_speed_10m_max:[31,20,24,18,16,28,40],
                 wind_gusts_10m_max:[52,36,44,30,28,48,68],
               },
@@ -1569,6 +1581,31 @@ try:
           && campWeatherCard.textContent.includes('Open-Meteo')
           && campWeatherLinks.some(link => link.href.includes('windy.com'))
           && campWeatherLinks.some(link => link.href.includes('meteoblue.com'));
+        const hourlyRows = () => [...(campWeatherCard?.querySelectorAll('.camp-weather-hour') || [])];
+        const threeHourRows = hourlyRows();
+        const hourlyRequests = weatherRequests;
+        const intervalButton = campWeatherCard?.querySelector('[data-weather-interval="1"]');
+        intervalButton?.click();
+        const oneHourRows = hourlyRows();
+        summary.campWeatherHourly = threeHourRows.length === 4 && oneHourRows.length === 12
+          && campWeatherCard.querySelector('.camp-weather-day__metrics').textContent.includes('0.2 cm')
+          && threeHourRows[0].textContent.includes('12:00–15:00')
+          && threeHourRows[0].textContent.includes('3 mm')
+          && threeHourRows[0].textContent.includes('0.2 cm')
+          && threeHourRows[0].textContent.includes('70 km/h')
+          && oneHourRows[1].textContent.includes('13:00–14:00')
+          && oneHourRows[1].textContent.includes('3 mm')
+          && intervalButton?.getAttribute('aria-pressed') === 'true';
+        const dayWeatherButtons = [...(campWeatherCard?.querySelectorAll('.camp-weather-day__toggle') || [])];
+        dayWeatherButtons[1]?.click();
+        summary.campWeatherDaySwitch = hourlyRows().length === 24
+          && dayWeatherButtons[0]?.getAttribute('aria-expanded') === 'false'
+          && dayWeatherButtons[1]?.getAttribute('aria-expanded') === 'true';
+        campWeatherCard?.querySelector('[data-weather-interval="3"]')?.click();
+        summary.campWeatherDaySwitch = summary.campWeatherDaySwitch && hourlyRows().length === 8;
+        dayWeatherButtons[1]?.click();
+        summary.campWeatherDaySwitch = summary.campWeatherDaySwitch
+          && hourlyRows().length === 0 && weatherRequests === hourlyRequests;
         document.querySelector('#wp-photo-tip .waypoint-card__close')?.click();
 
         addEscapeEnter();
@@ -1644,6 +1681,8 @@ try:
             ('escapePreview', '下撤 A/B 选择进入 preview'),
             ('campNotDuplicated', 'Day 统计不再重复扎营点信息'),
             ('campWeatherCard', '地图营地卡片显示 7 日天气和专业天气图链接'),
+            ('campWeatherHourly', '小时天气切换保留雨雪小数与三小时内阵风峰值'),
+            ('campWeatherDaySwitch', '按日展开收起和 1/3 小时切换复用同次预报'),
             ('itineraryCampWeather', 'Day 扎营点按需展开同一天气预报'),
             ('trackCoordinates', '轨迹点信息显示经纬度'),
             ('dayReplacedEscape', 'Day 预览替换下撤'),

@@ -87,10 +87,13 @@ export {
   buildWindyLocationUrl,
   campWeatherCondition,
   parseOpenMeteoForecast,
+  selectCampWeatherPeriods,
   type CampWeatherCondition,
   type CampWeatherCurrent,
   type CampWeatherDay,
   type CampWeatherForecast,
+  type CampWeatherHour,
+  type CampWeatherPeriod,
   type CampWeatherLocation,
 } from './weather.ts';
 

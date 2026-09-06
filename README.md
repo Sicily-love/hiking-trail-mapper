@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [在线使用](https://sicily-love.github.io/hiking-trail-mapper/) · [功能说明](docs/FEATURES.md)
 
-![version](https://img.shields.io/badge/version-v3.1.0-blue)
+![version](https://img.shields.io/badge/version-v3.1.1-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -44,7 +44,7 @@ Outdoor Route Studio 用于查看和比较多条徒步轨迹，测量局部路�
 | 测距 | 选择和拖动 A/B 点，查看沿轨迹距离、爬升、下降和海拔剖面 |
 | 行程规划 | 调整每日分段，统计距离、高差、最高/最低海拔和营地信息 |
 | 标注点 | 记录类型、名称、说明和可选图片 |
-| 营地天气 | 在营地标注和每日扎营点查看按经纬度、海拔计算的未来 7 日预报，并跳转 Windy / meteoblue |
+| 营地天气 | 查看未来 7 日的每日、逐小时或 3 小时预报，重点显示雨雪与风况；支持 Windy / meteoblue 坐标入口 |
 | 下撤方案 | 从主轨迹或同组其他轨迹选择路段，并关联一个或多个行程日 |
 | 轨迹拼接 | 裁剪、反向、排序并拼接轨迹片段；断点不计入里程和高差 |
 | 撤销与重做 | 撤销或恢复轨迹、分段、标注、下撤和拼接修改 |
@@ -57,6 +57,7 @@ Outdoor Route Studio 用于查看和比较多条徒步轨迹，测量局部路�
 - 轨迹、行程和工作区设置保存在当前浏览器的 IndexedDB 中。
 - PWA 和单 HTML 可以离线运行应用及路线工具；未联网时无法加载卫星底图。
 - 营地天气需要联网。预报按需获取并在内存中缓存 30 分钟；Windy 和 meteoblue 链接使用营地经纬度打开对应天气图。
+- 小时预报使用营地当地时间。3 小时视图累计时段内降雨和降雪，风速、阵风与降水概率取小时最大值。
 - 只有在查看营地天气时，对应营地的经纬度和海拔才会发送给 Open-Meteo。
 - 应用没有用于上传轨迹的项目服务器。卫星底图仍会向地图服务商发起请求。
 - 清理浏览器数据、切换浏览器或更换设备前，应先导出 `.ors-project.json` 完整项目备份。
@@ -111,7 +112,7 @@ src/
 
 ## 版本
 
-- 当前版本：v3.1.0
+- 当前版本：v3.1.1
 - 版本记录：[CHANGELOG.md](CHANGELOG.md)
 
 ## License

@@ -36,6 +36,30 @@ export interface CampWeatherDay {
   windGustMaxKmh: number | null;
 }
 
+export interface CampWeatherHour {
+  time: string;
+  weatherCode: number;
+  temperatureC: number | null;
+  precipitationProbabilityPercent: number | null;
+  precipitationMm: number | null;
+  rainMm: number | null;
+  snowfallCm: number | null;
+  windSpeedKmh: number | null;
+  windGustKmh: number | null;
+}
+
+export interface CampWeatherPeriod {
+  startTime: string;
+  endTime: string;
+  temperatureMinC: number | null;
+  temperatureMaxC: number | null;
+  precipitationProbabilityPercent: number | null;
+  rainMm: number | null;
+  snowfallCm: number | null;
+  windSpeedMaxKmh: number | null;
+  windGustMaxKmh: number | null;
+}
+
 export interface CampWeatherForecast {
   location: CampWeatherLocation;
   modelElevationM: number | null;
@@ -44,6 +68,7 @@ export interface CampWeatherForecast {
   fetchedAt: string;
   current: CampWeatherCurrent | null;
   days: CampWeatherDay[];
+  hours: CampWeatherHour[];
 }
 
 const OPEN_METEO_FORECAST_ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
@@ -64,8 +89,20 @@ const CURRENT_FIELDS = [
   'wind_speed_10m',
   'wind_gusts_10m',
 ] as const;
+const HOURLY_FIELDS = [
+  'temperature_2m',
+  'precipitation_probability',
+  'precipitation',
+  'rain',
+  'showers',
+  'snowfall',
+  'weather_code',
+  'wind_speed_10m',
+  'wind_gusts_10m',
+] as const;
 
 function finiteNumber(value: unknown): number | null {
+  if(value === null || value === undefined || value === '') return null;
   const number = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -114,11 +151,15 @@ export function buildOpenMeteoForecastUrl(
   }
   url.searchParams.set('current', CURRENT_FIELDS.join(','));
   url.searchParams.set('daily', DAILY_FIELDS.join(','));
+  url.searchParams.set('hourly', HOURLY_FIELDS.join(','));
   url.searchParams.set('temperature_unit', 'celsius');
   url.searchParams.set('wind_speed_unit', 'kmh');
   url.searchParams.set('precipitation_unit', 'mm');
   url.searchParams.set('timezone', 'auto');
-  url.searchParams.set('forecast_days', String(Math.min(16, Math.max(1, Math.round(forecastDays)))));
+  const days = Math.min(16, Math.max(1, Math.round(forecastDays)));
+  url.searchParams.set('forecast_days', String(days));
+  // Hourly totals end at their timestamp; include the final midnight boundary.
+  url.searchParams.set('forecast_hours', String((days + 1) * 24));
   return url.toString();
 }
 
@@ -181,6 +222,31 @@ export function parseOpenMeteoForecast(
       }
     : null;
 
+  const hourly = record(root.hourly);
+  const hourlyTimes = hourly?.time;
+  const hours:CampWeatherHour[] = Array.isArray(hourlyTimes)
+    ? hourlyTimes.slice(0, 17 * 24).flatMap((value, index) => {
+        const time = typeof value === 'string'
+          && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+          ? value
+          : '';
+        if(!time || !hourly) return [];
+        const rain = finiteNumber(arrayValue(hourly, 'rain', index));
+        const showers = finiteNumber(arrayValue(hourly, 'showers', index));
+        return [{
+          time,
+          weatherCode:Math.round(finiteNumber(arrayValue(hourly, 'weather_code', index)) ?? -1),
+          temperatureC:finiteNumber(arrayValue(hourly, 'temperature_2m', index)),
+          precipitationProbabilityPercent:finiteNumber(arrayValue(hourly, 'precipitation_probability', index)),
+          precipitationMm:finiteNumber(arrayValue(hourly, 'precipitation', index)),
+          rainMm:rain === null || showers === null ? null : rain + showers,
+          snowfallCm:finiteNumber(arrayValue(hourly, 'snowfall', index)),
+          windSpeedKmh:finiteNumber(arrayValue(hourly, 'wind_speed_10m', index)),
+          windGustKmh:finiteNumber(arrayValue(hourly, 'wind_gusts_10m', index)),
+        }];
+      })
+    : [];
+
   return {
     location:{...location},
     modelElevationM:finiteNumber(root.elevation),
@@ -191,5 +257,47 @@ export function parseOpenMeteoForecast(
     fetchedAt:fetchedAt.toISOString(),
     current,
     days,
+    hours,
   };
+}
+
+export function selectCampWeatherPeriods(
+  forecast: CampWeatherForecast,
+  date: string,
+  intervalHours: 1 | 3 = 3,
+): CampWeatherPeriod[] {
+  const midnight = Date.parse(`${date}T00:00:00Z`);
+  if(!Number.isFinite(midnight) || forecast.hours.length === 0) return [];
+  const currentDate = forecast.current?.time.slice(0, 10) || '';
+  if(currentDate && date < currentDate) return [];
+  const startHour = date === currentDate ? Number(forecast.current!.time.slice(11, 13)) : 0;
+  const byTime = new Map(forecast.hours.map(hour => [hour.time, hour]));
+  // Treat local timestamps as calendar labels, independent of the browser timezone.
+  const timeAt = (hour: number) => new Date(midnight + hour * 3_600_000).toISOString().slice(0, 16);
+  const periods:CampWeatherPeriod[] = [];
+  for(let hour = 0; hour < 24; hour += intervalHours) {
+    const end = hour + intervalHours;
+    if(end <= startHour) continue;
+    const start = Math.max(hour, startHour);
+    const samples = Array.from({length:end - start}, (_, index) => byTime.get(timeAt(start + index + 1)));
+    const aggregate = (key: keyof CampWeatherHour, operation: 'sum' | 'min' | 'max') => {
+      const values = samples.map(sample => sample?.[key]);
+      if(values.some(value => typeof value !== 'number' || !Number.isFinite(value))) return null;
+      const numbers = values as number[];
+      if(operation === 'sum') return Math.round(numbers.reduce((sum, value) => sum + value, 0) * 1000) / 1000;
+      return operation === 'min' ? Math.min(...numbers) : Math.max(...numbers);
+    };
+    periods.push({
+      startTime:timeAt(start),
+      endTime:timeAt(end),
+      temperatureMinC:aggregate('temperatureC', 'min'),
+      temperatureMaxC:aggregate('temperatureC', 'max'),
+      precipitationProbabilityPercent:aggregate('precipitationProbabilityPercent', 'max'),
+      rainMm:aggregate('rainMm', 'sum'),
+      snowfallCm:aggregate('snowfallCm', 'sum'),
+      windSpeedMaxKmh:aggregate('windSpeedKmh', 'max'),
+      windGustMaxKmh:aggregate('windGustKmh', 'max'),
+    });
+  }
+  return periods;
 }

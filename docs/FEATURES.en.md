@@ -111,6 +111,9 @@ Classification rules: [references/tag-rules.md](../references/tag-rules.md)
 - A camp-marker detail card shows the coordinate-sharing notice before loading its seven-day forecast.
 - Every itinerary camp has a **Show weather** control. Its coordinates and elevation come from that day's endpoint and follow segment edits.
 - The compact forecast includes current conditions, apparent temperature, daily high/low temperature, precipitation probability, snowfall, and maximum wind.
+- Expand any day for three-hour periods or switch to hourly detail. Today's list starts with the current hour, using the camp's timezone.
+- Each period shows temperature range, rainfall including showers, precipitation chance, snowfall, wind, and gusts. Rain and snow retain decimals; small bars compare periods within the day.
+- Three-hour periods aggregate the hourly forecast: rain and snow are summed; wind, gusts, and precipitation probability use hourly maxima. Missing values remain unknown. The probability is not a combined probability for the entire period.
 - Open-Meteo supplies the in-app forecast from latitude, longitude, and elevation, so the standalone HTML does not contain an API key. Results are cached in memory for 30 minutes and can be refreshed manually.
 - Windy and meteoblue controls open the camp coordinates in their detailed weather maps for model comparison.
 - Forecasts, external weather maps, and satellite imagery require a connection. Offline route data, measurement, and itinerary tools continue to work.

@@ -4,6 +4,20 @@
 
 All notable changes to Hiking Trail Mapper. Both Chinese and English entries preserved from in-app CHANGELOG.
 
+## v3.1.1 — 2026-09-05
+
+**中文**
+
+- 营地天气新增逐日展开的 1 小时和 3 小时预报，突出降雨、降雪、风速和阵风变化；3 小时累计雨雪并保留小时风况峰值。
+- 将营地天气重排为分层响应式网格，修复窄卡片中的温度、天气状况和日汇总信息重叠。
+- 补充小时归并、跨午夜、缺失值及桌面与 360×800 手机天气卡回归测试。
+
+**English**
+
+- Add expandable one-hour and three-hour camp forecasts focused on rain, snow, wind, and gusts; three-hour periods sum precipitation and retain hourly wind peaks.
+- Reflow camp forecasts into a layered responsive grid to prevent collisions between temperature, conditions, and daily readings in narrow cards.
+- Cover hourly aggregation, midnight boundaries, missing data, and desktop and 360×800 mobile forecast cards.
+
 ## v3.1.0 — 2026-09-04
 
 **中文**

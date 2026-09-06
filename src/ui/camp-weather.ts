@@ -2,10 +2,12 @@ import {
   buildMeteoblueMapUrl,
   buildWindyLocationUrl,
   campWeatherCondition,
+  selectCampWeatherPeriods,
   type CampWeatherCondition,
   type CampWeatherDay,
   type CampWeatherForecast,
   type CampWeatherLocation,
+  type CampWeatherPeriod,
 } from '../core/weather.ts';
 import type {CampWeatherClient} from '../adapters/weather.ts';
 import {createWorkbenchIcon, type WorkbenchIconName} from './icons.ts';
@@ -34,6 +36,11 @@ function rounded(value: number | null, suffix = ''): string {
   return value === null ? '-' : `${Math.round(value)}${suffix}`;
 }
 
+function amount(value: number | null, unit: string): string {
+  if(value === null) return '-';
+  return `${Number(value.toFixed(2))} ${unit}`;
+}
+
 function forecastDateLabel(date: string, language: 'zh' | 'en', today: boolean): string {
   if(today) return language === 'zh' ? '今天' : 'Today';
   const parsed = new Date(`${date}T00:00:00Z`);
@@ -45,18 +52,27 @@ function forecastDateLabel(date: string, language: 'zh' | 'en', today: boolean):
   }).format(parsed);
 }
 
-function createIconText(
+function createWeatherReading(
   document: Document,
-  iconName: WorkbenchIconName,
-  text: string,
+  label: string,
+  value: string,
   className: string,
+  iconName?: WorkbenchIconName,
 ): HTMLElement {
   const element = document.createElement('span');
   element.className = className;
-  element.append(createWorkbenchIcon(document, iconName, {size:13, strokeWidth:2.2}));
-  const value = document.createElement('span');
-  value.textContent = text;
-  element.append(value);
+  element.title = `${label}: ${value}`;
+  element.setAttribute('aria-label', `${label}: ${value}`);
+  const labelElement = document.createElement('span');
+  labelElement.className = 'camp-weather-reading__label';
+  if(iconName) labelElement.append(createWorkbenchIcon(document, iconName, {size:12, strokeWidth:2.2}));
+  const labelText = document.createElement('span');
+  labelText.textContent = label;
+  labelElement.append(labelText);
+  const valueElement = document.createElement('strong');
+  valueElement.className = 'camp-weather-reading__value';
+  valueElement.textContent = value;
+  element.append(labelElement, valueElement);
   return element;
 }
 
@@ -129,6 +145,99 @@ export function mountCampWeatherPanel(
   let disposed = false;
   let generation = 0;
   let loadButton:HTMLButtonElement | null = null;
+  let displayedForecast:CampWeatherForecast | null = null;
+  let intervalHours:1 | 3 = 3;
+  let expandedDate:string | null | undefined;
+
+  const renderPeriod = (period: CampWeatherPeriod, peaks: {rain:number; snow:number; wind:number}): HTMLElement => {
+    const row = document.createElement('div');
+    row.className = 'camp-weather-hour';
+    row.setAttribute('role', 'listitem');
+    const overview = document.createElement('div');
+    overview.className = 'camp-weather-hour__overview';
+    const time = document.createElement('span');
+    time.className = 'camp-weather-hour__time';
+    const endLabel = period.endTime.slice(0, 10) === period.startTime.slice(0, 10)
+      ? period.endTime.slice(11, 16) : '24:00';
+    time.textContent = `${period.startTime.slice(11, 16)}–${endLabel}`;
+    const temperature = document.createElement('span');
+    temperature.className = 'camp-weather-hour__temperature';
+    temperature.textContent = period.temperatureMinC === period.temperatureMaxC
+      ? rounded(period.temperatureMaxC, '°C')
+      : `${rounded(period.temperatureMinC, '°')} / ${rounded(period.temperatureMaxC, '°C')}`;
+    overview.append(time, temperature);
+
+    const metrics = document.createElement('div');
+    metrics.className = 'camp-weather-hour__metrics';
+    const metric = (
+      label: string, value: string, detail: string, kind: string,
+      numeric: number | null, peak: number, icon: WorkbenchIconName,
+    ) => {
+      const reading = createWeatherReading(document, label, value, `camp-weather-reading camp-weather-hour__${kind}`, icon);
+      const secondary = document.createElement('span');
+      secondary.className = 'camp-weather-hour__detail';
+      secondary.textContent = detail;
+      reading.append(secondary);
+      const bar = document.createElement('span');
+      bar.className = 'camp-weather-hour__bar';
+      bar.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('span');
+      fill.style.width = `${numeric === null || peak <= 0 ? 0 : Math.min(100, numeric / peak * 100)}%`;
+      bar.append(fill);
+      reading.append(bar);
+      reading.setAttribute('aria-label', `${label}: ${value}${detail ? `; ${detail}` : ''}`);
+      return reading;
+    };
+    metrics.append(
+      metric(translate('weather.rainfall'), amount(period.rainMm, 'mm'),
+        `${translate('weather.precipitationProbability')} ${rounded(period.precipitationProbabilityPercent, '%')}`,
+        'rain', period.rainMm, peaks.rain, 'droplets'),
+      metric(translate('weather.snowfall'), amount(period.snowfallCm, 'cm'), '',
+        'snow', period.snowfallCm, peaks.snow, 'cloud-snow'),
+      metric(translate('weather.wind'), rounded(period.windSpeedMaxKmh, ' km/h'),
+        `${translate('weather.gust')} ${rounded(period.windGustMaxKmh, ' km/h')}`,
+        'wind', period.windSpeedMaxKmh, peaks.wind, 'wind'),
+    );
+    row.append(overview, metrics);
+    return row;
+  };
+
+  const updateHourlyViews = (): void => {
+    if(!displayedForecast) return;
+    for(const button of body.querySelectorAll<HTMLButtonElement>('[data-weather-interval]')) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.weatherInterval) === intervalHours));
+    }
+    for(const row of body.querySelectorAll<HTMLElement>('.camp-weather-day')) {
+      const toggle = row.querySelector<HTMLButtonElement>('.camp-weather-day__toggle')!;
+      const detail = row.querySelector<HTMLElement>('.camp-weather-day__hours')!;
+      const expanded = toggle.dataset.weatherDate === expandedDate;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      detail.hidden = !expanded;
+      detail.replaceChildren();
+      if(!expanded) continue;
+      const periods = selectCampWeatherPeriods(displayedForecast, expandedDate!, intervalHours);
+      if(periods.length === 0) {
+        detail.textContent = translate('weather.hourlyUnavailable');
+        continue;
+      }
+      const basis = document.createElement('p');
+      basis.className = 'camp-weather-hourly__basis';
+      basis.textContent = `${displayedForecast.timezone || displayedForecast.timezoneAbbreviation} · ${translate('weather.hourlyBasis')}`;
+      const list = document.createElement('div');
+      list.className = 'camp-weather-hours';
+      list.setAttribute('role', 'list');
+      list.tabIndex = 0;
+      list.setAttribute('aria-label', `${expandedDate} ${translate('weather.hourly')}`);
+      const peaks = {
+        rain:Math.max(...periods.map(period => period.rainMm ?? 0)),
+        snow:Math.max(...periods.map(period => period.snowfallCm ?? 0)),
+        wind:Math.max(...periods.map(period => period.windSpeedMaxKmh ?? 0)),
+      };
+      list.append(...periods.map(period => renderPeriod(period, peaks)));
+      detail.append(basis, list);
+    }
+    options.onLayoutChange?.();
+  };
 
   const renderDay = (
     forecast: CampWeatherForecast,
@@ -140,6 +249,13 @@ export function mountCampWeatherPanel(
     const row = document.createElement('div');
     row.className = 'camp-weather-day';
     row.setAttribute('role', 'listitem');
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'camp-weather-day__toggle';
+    toggle.dataset.weatherDate = day.date;
+    toggle.title = `${day.date} · ${translate('weather.hourly')}`;
+    toggle.setAttribute('aria-expanded', 'false');
 
     const date = document.createElement('span');
     date.className = 'camp-weather-day__date';
@@ -159,18 +275,48 @@ export function mountCampWeatherPanel(
     const metrics = document.createElement('span');
     metrics.className = 'camp-weather-day__metrics';
     metrics.append(
-      createIconText(document, 'droplets', rounded(day.precipitationProbabilityPercent, '%'), 'camp-weather-metric'),
-      createIconText(document, 'wind', rounded(day.windSpeedMaxKmh), 'camp-weather-metric'),
+      createWeatherReading(
+        document,
+        translate('weather.precipitationProbability'),
+        rounded(day.precipitationProbabilityPercent, '%'),
+        'camp-weather-reading',
+        'droplets',
+      ),
+      createWeatherReading(
+        document,
+        translate('weather.snowfall'),
+        amount(day.snowfallCm, 'cm'),
+        'camp-weather-reading',
+        'cloud-snow',
+      ),
+      createWeatherReading(
+        document,
+        translate('weather.maxWind'),
+        rounded(day.windSpeedMaxKmh, ' km/h'),
+        'camp-weather-reading',
+        'wind',
+      ),
+      createWeatherReading(
+        document,
+        translate('weather.maxGust'),
+        rounded(day.windGustMaxKmh, ' km/h'),
+        'camp-weather-reading',
+        'wind',
+      ),
     );
-    metrics.lastElementChild?.setAttribute('title', translate('weather.windUnit'));
-    if((day.snowfallCm ?? 0) > 0) {
-      metrics.append(createIconText(document, 'cloud-snow', rounded(day.snowfallCm, ' cm'), 'camp-weather-metric'));
-    }
-    row.append(date, summary, temperature, metrics);
+    toggle.append(date, summary, temperature, createWorkbenchIcon(document, 'chevron-down', {size:14}));
+    const hours = document.createElement('div');
+    hours.className = 'camp-weather-day__hours';
+    hours.hidden = true;
+    row.append(toggle, metrics, hours);
     return row;
   };
 
   const renderForecast = (forecast: CampWeatherForecast): void => {
+    displayedForecast = forecast;
+    if(expandedDate === undefined || (expandedDate && !forecast.days.some(day => day.date === expandedDate))) {
+      expandedDate = forecast.days[0]?.date ?? null;
+    }
     const fragments:HTMLElement[] = [];
     if(forecast.current) {
       const condition = campWeatherCondition(forecast.current.weatherCode);
@@ -184,12 +330,49 @@ export function mountCampWeatherPanel(
       const label = document.createElement('span');
       label.textContent = translate(`weather.condition.${condition}`);
       primary.append(temperature, label);
-      const detail = document.createElement('span');
+      const detail = document.createElement('div');
       detail.className = 'camp-weather-current__detail';
-      detail.textContent = `${translate('weather.feelsLike')} ${rounded(forecast.current.apparentTemperatureC, '°')} · ${translate('weather.wind')} ${rounded(forecast.current.windSpeedKmh)} km/h`;
+      detail.append(
+        createWeatherReading(
+          document,
+          translate('weather.feelsLike'),
+          rounded(forecast.current.apparentTemperatureC, '°C'),
+          'camp-weather-reading',
+        ),
+        createWeatherReading(
+          document,
+          translate('weather.wind'),
+          rounded(forecast.current.windSpeedKmh, ' km/h'),
+          'camp-weather-reading',
+        ),
+        createWeatherReading(
+          document,
+          translate('weather.gust'),
+          rounded(forecast.current.windGustKmh, ' km/h'),
+          'camp-weather-reading',
+        ),
+      );
       current.append(primary, detail);
       fragments.push(current);
     }
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'camp-weather-hourly__toolbar';
+    const label = document.createElement('b');
+    label.textContent = translate('weather.hourly');
+    const intervals = document.createElement('div');
+    intervals.className = 'camp-weather-hourly__intervals';
+    intervals.setAttribute('role', 'group');
+    intervals.setAttribute('aria-label', translate('weather.hourly'));
+    for(const hours of [3, 1] as const) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.weatherInterval = String(hours);
+      button.textContent = translate(hours === 3 ? 'weather.threeHours' : 'weather.oneHour');
+      intervals.append(button);
+    }
+    toolbar.append(label, intervals);
+    fragments.push(toolbar);
 
     const days = document.createElement('div');
     days.className = 'camp-weather-days';
@@ -209,7 +392,7 @@ export function mountCampWeatherPanel(
     body.replaceChildren(...fragments);
     section.dataset.state = 'ready';
     section.setAttribute('aria-busy', 'false');
-    options.onLayoutChange?.();
+    updateHourlyViews();
   };
 
   const renderError = (): void => {
@@ -255,6 +438,18 @@ export function mountCampWeatherPanel(
     event.stopPropagation();
     void load();
   };
+  const onBodyClick = (event: Event) => {
+    event.stopPropagation();
+    const target = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>('[data-weather-date], [data-weather-interval]') : null;
+    if(!target || !body.contains(target)) return;
+    if(target.dataset.weatherDate) {
+      expandedDate = expandedDate === target.dataset.weatherDate ? null : target.dataset.weatherDate;
+    } else {
+      intervalHours = target.dataset.weatherInterval === '1' ? 1 : 3;
+    }
+    updateHourlyViews();
+  };
   const renderPrompt = () => {
     const prompt = document.createElement('div');
     prompt.className = 'camp-weather__prompt';
@@ -273,6 +468,7 @@ export function mountCampWeatherPanel(
     options.onLayoutChange?.();
   };
   refresh.addEventListener('click', onRefresh);
+  body.addEventListener('click', onBodyClick);
   if(options.autoLoad) void load();
   else renderPrompt();
 
@@ -283,6 +479,7 @@ export function mountCampWeatherPanel(
     request?.abort();
     request = null;
     refresh.removeEventListener('click', onRefresh);
+    body.removeEventListener('click', onBodyClick);
     loadButton?.removeEventListener('click', onInitialLoad);
   };
 }

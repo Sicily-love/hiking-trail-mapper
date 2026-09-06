@@ -6,7 +6,7 @@
 
 [中文](README.md) · [Open online](https://sicily-love.github.io/hiking-trail-mapper/) · [Features](docs/FEATURES.en.md)
 
-![version](https://img.shields.io/badge/version-v3.1.0-blue)
+![version](https://img.shields.io/badge/version-v3.1.1-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -44,7 +44,7 @@ GPX and GeoJSON are not parsed directly. Convert them to KML first.
 | Measure | Select and drag A/B points to inspect route distance, gain, loss, and elevation |
 | Itinerary | Adjust daily boundaries and calculate distance, elevation change, elevation range, and camp data |
 | Waypoints | Record a type, name, description, and optional image |
-| Camp weather | View a coordinate- and elevation-aware seven-day forecast from camp markers or itinerary camps, with Windy and meteoblue links |
+| Camp weather | View seven-day daily, hourly, or three-hour forecasts focused on rain, snow, and wind, with Windy and meteoblue coordinate links |
 | Escape routes | Select part of the primary or another grouped track and assign it to one or more itinerary days |
 | Track stitching | Trim, reverse, order, and join track parts without counting gaps as distance or elevation change |
 | Undo and redo | Revert or restore track, segment, waypoint, escape-route, and stitching edits |
@@ -57,6 +57,7 @@ See [Features](docs/FEATURES.en.md) for detailed workflows.
 - Tracks, itineraries, and workspace settings are stored in the current browser's IndexedDB.
 - The PWA and standalone HTML can run the application and route tools offline; the satellite basemap is unavailable without a network connection.
 - Camp forecasts require a connection. Results are requested on demand and cached in memory for 30 minutes; Windy and meteoblue links open the camp coordinates in their weather maps.
+- Hourly forecasts use the camp's local time. Three-hour periods sum rain and snowfall and show the highest hourly wind, gust, and precipitation-probability values.
 - A camp's latitude, longitude, and elevation are sent to Open-Meteo only when its forecast is opened.
 - The application has no project server for uploading tracks. Satellite tiles are still requested from the map provider.
 - Export an `.ors-project.json` backup before clearing browser data, changing browsers, or moving to another device.
@@ -111,7 +112,7 @@ See [Architecture](docs/ARCHITECTURE.en.md) for module ownership and the boot se
 
 ## Version
 
-- Current version: v3.1.0
+- Current version: v3.1.1
 - Release history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
