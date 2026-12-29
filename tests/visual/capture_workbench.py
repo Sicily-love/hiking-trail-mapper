@@ -311,6 +311,75 @@ try:
         screenshot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
         (OUTPUT / f"workbench-{width}x{height}.png").write_bytes(base64.b64decode(screenshot["result"]["data"]))
 
+    cdp("Emulation.setDeviceMetricsOverride", {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False})
+    waterway_visual_state = evaluate("""
+      (async () => {
+        const originalFetch = window.fetch;
+        const trail = DATA.trails[0];
+        const points = trail?.track || [];
+        if(points.length < 3) return {valid:false, reason:'missing trail points'};
+        const at = ratio => points[Math.min(points.length - 1, Math.floor((points.length - 1) * ratio))];
+        const start = at(.15), middle = at(.5), end = at(.82);
+        try {
+          window.fetch = async (input, init) => {
+            if(!String(input).includes('overpass')) return originalFetch(input, init);
+            return new Response(JSON.stringify({elements:[
+              {type:'way',id:901,tags:{waterway:'river',name:'Visual River'},geometry:[{lat:start[0],lon:start[1]},{lat:middle[0],lon:middle[1]}]},
+              {type:'way',id:902,tags:{waterway:'stream',name:'North Creek'},geometry:[{lat:middle[0],lon:middle[1]},{lat:end[0],lon:end[1]}]},
+              {type:'way',id:903,tags:{waterway:'stream',name:'Seasonal Creek',intermittent:'yes'},geometry:[{lat:start[0]+.01,lon:start[1]},{lat:middle[0],lon:middle[1]+.01}]},
+            ]}), {status:200, headers:{'content-type':'application/json'}});
+          };
+          document.getElementById('waterways-load')?.click();
+          for(let index=0; index<100 && document.getElementById('waterways-load')?.disabled; index += 1) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+          }
+          if(map.getZoom() < 14) {
+            map.setZoom(14, {animate:false});
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          const panel = document.querySelector('.waterways-control');
+          panel.open = true;
+          const rect = panel.getBoundingClientRect();
+          return {
+            valid:document.getElementById('waterways-status')?.dataset.tone === 'success'
+              && document.querySelectorAll('.leaflet-waterways-pane .waterway-line').length >= 2
+              && rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+            lines:document.querySelectorAll('.leaflet-waterways-pane .waterway-line').length,
+            labels:document.querySelectorAll('.waterways-name').length,
+            status:document.getElementById('waterways-status')?.textContent,
+          };
+        } finally {
+          window.fetch = originalFetch;
+        }
+      })()
+    """)
+    time.sleep(0.3)
+    hide_transient_ui()
+    waterway_desktop_shot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
+    (OUTPUT / "workbench-waterways.png").write_bytes(base64.b64decode(waterway_desktop_shot["result"]["data"]))
+    cdp("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": True})
+    evaluate("toggleSidebar(false); window.dispatchEvent(new Event('resize')); map.invalidateSize({pan:false, animate:false})")
+    time.sleep(0.3)
+    waterway_mobile_state = evaluate("""
+      (() => {
+        const panel = document.querySelector('.waterways-control');
+        panel.open = true;
+        const rect = panel.getBoundingClientRect();
+        const card = document.getElementById('primary-mini');
+        const cardRect = card?.getBoundingClientRect();
+        const geometricOverlap = !!cardRect?.width
+          && rect.left < cardRect.right && rect.right > cardRect.left
+          && rect.top < cardRect.bottom && rect.bottom > cardRect.top;
+        const overlapResolved = !geometricOverlap
+          || (getComputedStyle(card).opacity === '0' && getComputedStyle(card).pointerEvents === 'none');
+        return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight
+          && panel.scrollWidth <= panel.clientWidth && overlapResolved;
+      })()
+    """)
+    waterway_mobile_shot = cdp("Page.captureScreenshot", {"format": "png", "fromSurface": True})
+    (OUTPUT / "workbench-waterways-mobile.png").write_bytes(base64.b64decode(waterway_mobile_shot["result"]["data"]))
+    evaluate("document.querySelector('.waterways-control').open = false; document.getElementById('waterways-toggle')?.click(); toggleSidebar(true)")
+
     cdp("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
     time.sleep(0.25)
     evaluate("""
@@ -367,8 +436,8 @@ try:
         const secondary = modal?.querySelector('[data-i18n="add.dropSecondary"]')?.textContent.trim() || '';
         const copy = [description, primary, secondary];
         const copyValid = [
-          ['导入路线文件或恢复项目备份。', '选择或拖入 KML / ZIP', '可一次选择多个文件'],
-          ['Import route files or restore a project backup.', 'Choose or drop KML / ZIP', 'Select multiple files at once'],
+          ['导入轨迹、水系，或恢复项目备份。', '选择或拖入 KML / ZIP', '可一次选择多个文件'],
+          ['Import trails, waterways, or restore a project backup.', 'Choose or drop KML / ZIP', 'Select multiple files at once'],
         ].some(expected => expected.every((value, index) => value === copy[index]));
         return !!modal?.classList.contains('open') && !!card
           && card.scrollWidth <= card.clientWidth
@@ -1162,11 +1231,13 @@ try:
         all(height >= 44 for height in mobile_segment_state.get("buttonHeights", [])),
     ])
     toast_state_valid = all(toast_state.values())
-    if not long_name_state.get("valid") or not import_dialog_state or not group_state or not day_state or not measure_state_valid or not segment_state or not mobile_segment_valid or not escape_state or not mobile_escape_state or not waypoint_dialog_state or not waypoint_card_state or not camp_weather_started or not (camp_weather_state and camp_weather_state.get("valid")) or not (mobile_camp_weather_state and mobile_camp_weather_state.get("valid")) or not mobile_overlay_state.get("valid") or not dialog_state or not restore_dialog_state or not stitch_dialog_state or not toast_state_valid or not mobile_dialog_state or not elevation_collapse_valid or not sheet_state:
+    if not waterway_visual_state.get("valid") or not waterway_mobile_state or not long_name_state.get("valid") or not import_dialog_state or not group_state or not day_state or not measure_state_valid or not segment_state or not mobile_segment_valid or not escape_state or not mobile_escape_state or not waypoint_dialog_state or not waypoint_card_state or not camp_weather_started or not (camp_weather_state and camp_weather_state.get("valid")) or not (mobile_camp_weather_state and mobile_camp_weather_state.get("valid")) or not mobile_overlay_state.get("valid") or not dialog_state or not restore_dialog_state or not stitch_dialog_state or not toast_state_valid or not mobile_dialog_state or not elevation_collapse_valid or not sheet_state:
         invalid.append("interaction-states")
     if invalid:
         print(json.dumps({
             "longName":long_name_state,
+            "waterways":waterway_visual_state,
+            "waterwaysMobile":bool(waterway_mobile_state),
             "importDialog":bool(import_dialog_state),
             "group":bool(group_state),
             "day":bool(day_state),

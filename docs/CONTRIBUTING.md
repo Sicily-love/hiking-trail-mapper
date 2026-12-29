@@ -84,11 +84,14 @@ index.html -> src/main.ts -> bootstrap.ts
 先跑与风险匹配的最小测试，发布前跑完整链：
 
 ```bash
+npm test
 npm run test:unit
 npm run typecheck
 ./tests/run_full_test_suite.sh
 npm run test:visual:capture
 ```
+
+普通改动从 `npm test` 开始，它会根据工作区文件只选择相关套件。跨模块逻辑再升级到全部单元测试；布局确实变化时补跑视觉检查；只有发布前或高风险流程改动才要求完整链。提交说明应列出实际运行的级别和未运行的高层检查。
 
 | 变更 | 最低新增覆盖 |
 |------|--------------|

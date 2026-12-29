@@ -460,7 +460,21 @@ export type StorageTrailLike = {
   [key: string]: unknown;
 };
 
+export type StoredWorkspace = {
+  mode?: 'day' | 'elev' | 'waypoint';
+  modeVisibleTags?: Partial<Record<'day' | 'elev' | 'waypoint', string[]>>;
+  waypointModeTags?: string[];
+  showTrack?: boolean;
+  showLabel?: boolean;
+  showHighPoint?: boolean;
+  baseLayer?: string;
+  autoGenerateEscape?: boolean;
+};
+
 export type PersistedStorageSnapshot<TTrail extends StorageTrailLike = StorageTrailLike> = {
+  title?: string;
+  calc_method?: Record<string, unknown>;
+  workspace?: StoredWorkspace;
   trails?: TTrail[];
   primaryTrailId?: string | null;
   primaryByGroup?: Record<string, string | null | undefined>;
@@ -477,6 +491,9 @@ export type RuntimeStorageState = {
 
 export type RestoredStorageState<TTrail extends StorageTrailLike = StorageTrailLike> = {
   ok: boolean;
+  title?: string;
+  calc_method?: Record<string, unknown>;
+  workspace?: StoredWorkspace;
   trails: TTrail[];
   activeTrails: Set<string>;
   activeGroup: string | null;

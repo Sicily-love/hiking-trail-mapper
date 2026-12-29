@@ -1,0 +1,127 @@
+.waterways-control {
+  color:#24463c;
+  background:rgba(251,253,252,.94);
+  border:1px solid rgba(45,82,70,.2);
+  border-radius:11px;
+  box-shadow:0 6px 20px rgba(14,42,33,.18);
+  backdrop-filter:blur(10px) saturate(1.08);
+  font: 12px/1.5 system-ui, sans-serif;
+  max-width:min(218px, calc(100vw - 82px));
+  overflow: hidden;
+}
+.waterways-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap:7px;
+  min-height:38px;
+  padding:0 10px;
+  cursor: pointer;
+  font-weight: 650;
+  user-select: none;
+}
+.waterways-summary::-webkit-details-marker { display: none; }
+.waterways-summary > .studio-icon:first-child { color:#1684aa; }
+.waterways-summary > span:first-of-type { flex:1; }
+.waterways-summary > .studio-icon:last-child { width: 14px; opacity: .6; transition: transform .15s; }
+.waterways-control[open] .waterways-summary > .studio-icon:last-child { transform: rotate(180deg); }
+.waterways-badge { min-width:18px; text-align:center; font-size:10px; font-weight:700; padding:1px 6px; border-radius:9px; background:#e7ece9; color:#71827b; }
+.waterways-control.is-active .waterways-badge { color:#087b9d; background:#d8f2fb; }
+.waterways-control.is-loading .waterways-badge { color:#865d06; background:#fff0c9; }
+.waterways-body { width:206px; max-width:100%; box-sizing:border-box; padding:5px 11px 11px; border-top:1px solid #dde8e2; }
+.map-layers-section-title { display:block; margin:2px 0 3px; color:#1684aa; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+.waterways-setting { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:32px; }
+.waterways-setting input { margin:0; cursor:pointer; }
+.waterways-setting input[type=checkbox] {
+  appearance:none;
+  position:relative;
+  width:30px;
+  height:17px;
+  border:1px solid #aebeb7;
+  border-radius:10px;
+  background:#d9e0dd;
+  transition:background .16s,border-color .16s;
+}
+.waterways-setting input[type=checkbox]::before {
+  content:'';
+  position:absolute;
+  top:2px;
+  left:2px;
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 1px 2px #183d3038;
+  transition:transform .16s;
+}
+.waterways-setting input[type=checkbox]:checked { border-color:#16876f; background:#16876f; }
+.waterways-setting input[type=checkbox]:checked::before { transform:translateX(13px); }
+.waterways-setting input[type=range] { width:88px; accent-color:#16876f; }
+.waterways-load { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:34px; margin:6px 0; border:1px solid #177663; border-radius:7px; background:#1c806b; color:#fff; font:inherit; font-weight:650; cursor:pointer; transition:background .15s,transform .15s; }
+.waterways-load:hover { background:#146d5b; }
+.waterways-load:active { transform:translateY(1px); }
+.waterways-load:disabled { opacity:.74; cursor:wait; transform:none; }
+.waterways-load.is-loading::before { content:''; width:11px; height:11px; border:2px solid #ffffff66; border-top-color:#fff; border-radius:50%; animation:waterways-spin .8s linear infinite; }
+@keyframes waterways-spin { to { transform:rotate(360deg); } }
+#waterways-status { display:flex; align-items:flex-start; gap:6px; min-height:17px; font-size:11px; line-height:1.5; color:#566e64; overflow-wrap:anywhere; }
+#waterways-status::before { content:''; flex:0 0 auto; width:6px; height:6px; margin-top:5px; border-radius:50%; background:#93a39c; }
+#waterways-status[data-tone='success']::before { background:#16876f; }
+#waterways-status[data-tone='loading']::before { background:#d89816; box-shadow:0 0 0 3px #f7e3b7; }
+#waterways-status[data-tone='error'] { color:#8f3e33; }
+#waterways-status[data-tone='error']::before { background:#c55243; }
+.waterways-legend { display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; border-top:1px solid #e0e9e4; padding-top:7px; margin-top:7px; color:#6d8178; font-size:10px; }
+.waterways-legend-item { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.waterways-legend-line { width:20px; height:0; border-top:2px solid #2dbbed; filter:drop-shadow(0 0 1px #0e3f52); }
+.waterways-legend-line.is-dashed { border-top-style:dashed; }
+.waterways-source-note { grid-column:1/-1; color:#829189; font-size:9px; }
+.waterways-summary:focus-visible, .waterways-load:focus-visible { outline: 2px solid #208b9f; outline-offset: -3px; }
+.waterway-line { filter:drop-shadow(0 0 1px rgba(5,39,54,.85)) drop-shadow(0 1px 1px rgba(255,255,255,.35)); }
+.leaflet-tooltip.waterways-name {
+  color: #d7f5ff !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 1px 3px;
+  font:650 10px/1.35 system-ui,sans-serif;
+  letter-spacing:.01em;
+  text-shadow:-1px -1px 2px #123441,1px -1px 2px #123441,-1px 1px 2px #123441,1px 1px 2px #123441;
+  pointer-events: none;
+}
+.waterways-import-section { margin: 8px 0; }
+.waterways-import-section .project-restore-row { margin-bottom: 4px; }
+.waterways-import-status { font-size: 12px; color: #a63e32; }
+.waterways-source-help { font-size: 12px; color: #617c6d; padding: 4px 2px; }
+.waterways-source-help summary { cursor: pointer; }
+.waterways-source-help p { margin: 7px 0; line-height: 1.6; }
+.waterways-source-help a { color: #1b7566; text-decoration: underline; }
+@media (max-width: 600px) {
+  .waterways-control { max-width:min(208px, calc(100vw - 78px)); }
+  .waterways-control[open] {
+    position:fixed;
+    left:8px;
+    right:8px;
+    bottom:calc(var(--v3-mobile-nav-height, 68px) + 182px);
+    width:auto;
+    max-width:none;
+    margin:0;
+    z-index:970;
+  }
+  .waterways-summary { min-height:38px; }
+  .waterways-control[open] .waterways-body { width:100%; padding-inline:12px; }
+  .waterways-import-section .project-restore-row { flex-wrap: wrap; gap: 8px; }
+}
+
+@media (pointer:coarse) and (max-height:520px) {
+  .waterways-control[open] { bottom:calc(var(--v3-mobile-nav-height, 62px) + 150px); }
+}
+
+/* The shared import dialog sits outside the map's clipped stacking context. */
+html[data-workbench='3'] #add-trail-modal .modal-card {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+.geo-service-row { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10px; color:#57766a; padding:4px 0; }
+.geo-service-row button { border:1px solid #bbd5c9; background:#f5faf7; border-radius:4px; color:#176f59; font:inherit; padding:3px 8px; cursor:pointer; }

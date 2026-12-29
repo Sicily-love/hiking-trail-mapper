@@ -86,21 +86,17 @@ T('storage content represents quota, persistence, errors, and actions', () => {
 });
 
 T('direct runtime transition modals delegate to one dialog controller without HTML assembly', () => {
-  assert.ok(studioRuntime.includes('buildChangelogDialogModel'));
+  assert.ok(studioRuntime.includes('createRuntimeInfoDialogs'));
+  const dialogSource = require('fs').readFileSync('src/app/runtime/info-dialogs.ts', 'utf8');
+  assert.ok(dialogSource.includes('buildChangelogDialogModel'));
   assert.ok(studioRuntime.includes('buildHelpDialogModel'));
-  assert.ok(studioRuntime.includes('buildStorageDialogModel'));
+  assert.ok(dialogSource.includes('buildStorageDialogModel'));
+  const infoSource = require('fs').readFileSync('src/app/runtime/info-dialogs.ts', 'utf8');
   const transitionSources = [
-    studioRuntime.slice(
-      studioRuntime.indexOf('function showChangelog'),
-      studioRuntime.indexOf('async function showStorageInfo'),
-    ),
+    infoSource,
     studioRuntime.slice(
       studioRuntime.indexOf('function showHelp'),
       studioRuntime.indexOf('const formatTrackPointCoordinates'),
-    ),
-    studioRuntime.slice(
-      studioRuntime.indexOf('async function showStorageInfo'),
-      studioRuntime.indexOf('const appStateStore'),
     ),
   ];
   for(const source of transitionSources) {

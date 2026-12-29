@@ -195,7 +195,7 @@ test('bootstrap injects commands and dialogs into the direct runtime', () => {
   const workbenchIndex = bootstrapSource.indexOf('resolveWorkbenchStorage(document),\n    commands,');
   assert.ok(commandIndex >= 0 && commandIndex < runtimeIndex);
   assert.ok(dialogIndex >= 0 && dialogIndex < runtimeIndex);
-  assert.ok(workbenchIndex > runtimeIndex);
+  assert.ok(workbenchIndex >= 0 && workbenchIndex < runtimeIndex);
   assert.strictEqual(bootstrapSource.includes('executeClassicScript'), false);
   assert.strictEqual(bootstrapSource.includes('?raw'), false);
 });

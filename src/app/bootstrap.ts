@@ -43,14 +43,13 @@ export async function bootstrapOutdoorRouteStudio(document: Document = window.do
   mountAppShell(root);
   const commands = new app.CommandRegistry<void>();
   const dialogs = app.createDialogController(document);
-  const ready = startStudioRuntime({ document, commands, dialogs });
-
   const workbench = upgradeWorkbenchLayout(
     document,
     resolveWorkbenchStorage(document),
     commands,
   );
   if(!workbench) throw new Error('Outdoor Route Studio could not mount the Workbench layout');
+  const ready = startStudioRuntime({ document, commands, dialogs });
   const offline = registerStudioServiceWorker(window);
   void offline.then(registration => {
     document.documentElement.dataset.offlineShell = registration ? 'registered' : 'unavailable';

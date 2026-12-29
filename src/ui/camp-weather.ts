@@ -1,3 +1,4 @@
+import {GeoServiceError} from '../features/geo/contracts.ts';
 import {
   buildMeteoblueMapUrl,
   buildWindyLocationUrl,
@@ -395,10 +396,12 @@ export function mountCampWeatherPanel(
     updateHourlyViews();
   };
 
-  const renderError = (): void => {
+  const renderError = (error?:unknown): void => {
     const message = document.createElement('div');
     message.className = 'camp-weather__error';
-    message.textContent = translate('weather.error');
+    const english=options.language()==='en';
+    const code=error instanceof GeoServiceError?error.code:null;
+    message.textContent = code==='timeout' ? (english?'Weather service timed out. Try again.':'天气服务响应超时，请重试。') : code==='rate-limit' ? (english?'Weather service is busy. Try again later.':'天气服务请求较多，请稍后重试。') : code==='unavailable' ? (english?'Weather service is unavailable.':'天气服务暂不可用。') : translate('weather.error');
     body.replaceChildren(message);
     section.dataset.state = 'error';
     section.setAttribute('aria-busy', 'false');
@@ -424,7 +427,7 @@ export function mountCampWeatherPanel(
       renderForecast(forecast);
     } catch(error) {
       if(disposed || currentGeneration !== generation || (error instanceof DOMException && error.name === 'AbortError')) return;
-      renderError();
+      renderError(error);
     } finally {
       if(!disposed && currentGeneration === generation) refresh.disabled = false;
     }

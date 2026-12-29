@@ -1,0 +1,236 @@
+/* Workbench 3.1: an alpine field console layered over the stable feature DOM. */
+html[data-workbench='3'] {
+  --v3-app:#162A25;
+  --v3-app-strong:#0E1E1A;
+  --v3-pine:#27634F;
+  --v3-pine-bright:#347A60;
+  --v3-moss:#738B77;
+  --v3-amber:#E9B44C;
+  --v3-amber-soft:#FAEDCE;
+  --v3-blue:#32769A;
+  --v3-blue-soft:#E4F0F5;
+  --v3-coral:#C85F4C;
+  --v3-paper:#FFFFFF;
+  --v3-fog:#F3F6F2;
+  --v3-mist:#E8EEE9;
+  --v3-line:#D6DED7;
+  --v3-line-strong:#B9C7BD;
+  --v3-ink:#17231E;
+  --v3-text:#33453C;
+  --v3-muted:#68786F;
+  --v3-shadow:0 18px 42px rgba(12,31,24,.2);
+  --v3-shadow-soft:0 6px 18px rgba(17,40,31,.11);
+  --v3-font-ui:Inter,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --v3-topbar-height:68px;
+  --v3-rail-width:82px;
+  --v3-sidebar-width:320px;
+  --studio-forest:var(--v3-pine);
+  --studio-forest-hover:var(--v3-app);
+  --studio-forest-soft:#E0ECE5;
+  --studio-orange:var(--v3-amber);
+  --studio-orange-soft:var(--v3-amber-soft);
+  --studio-danger:var(--v3-coral);
+  --studio-canvas:var(--v3-fog);
+  --studio-surface:var(--v3-paper);
+  --studio-surface-muted:var(--v3-fog);
+  --studio-map:#DCE5DE;
+  --studio-ink:var(--v3-ink);
+  --studio-text:var(--v3-text);
+  --studio-muted:var(--v3-muted);
+  --studio-line:var(--v3-line);
+  --studio-line-strong:var(--v3-line-strong);
+  --studio-rail:var(--v3-app-strong);
+  --studio-shadow:var(--v3-shadow);
+  --bg-0:var(--v3-paper);
+  --bg-1:#F7F9F6;
+  --bg-2:var(--v3-fog);
+  --bg-3:var(--v3-mist);
+  --line:var(--v3-line);
+  --line-strong:var(--v3-line-strong);
+  --text:var(--v3-ink);
+  --text-dim:var(--v3-text);
+  --text-muted:var(--v3-muted);
+  --accent:var(--v3-pine);
+  --accent-hover:var(--v3-app);
+  --accent-soft:#E0ECE5;
+  --accent-2:var(--v3-coral);
+  --accent-3:var(--v3-amber);
+  --danger:var(--v3-coral);
+}
+
+html[data-workbench='3'] body {
+  background:var(--v3-fog);
+}
+
+html[data-workbench='3'] .studio-workbench {
+  grid-template-rows:var(--v3-topbar-height) minmax(0,1fr);
+  background:var(--v3-fog);
+  color:var(--v3-text);
+  font-family:var(--v3-font-ui);
+  font-feature-settings:"tnum" 1,"cv02" 1;
+}
+
+/* Application bar */
+html[data-workbench='3'] #header.studio-topbar,
+html[data-workbench='3'] #map-toolbar.studio-menubar {
+  height:var(--v3-topbar-height);
+  min-height:var(--v3-topbar-height);
+  border:0;
+  background:var(--v3-app);
+  color:#F8FBF9;
+  box-shadow:0 3px 18px rgba(5,20,14,.28);
+}
+
+html[data-workbench='3'] #map-toolbar.studio-menubar {
+  grid-template-columns:minmax(250px,278px) minmax(0,1fr);
+}
+
+html[data-workbench='3'] #map-toolbar .studio-brand {
+  height:var(--v3-topbar-height);
+  gap:12px;
+  padding:9px 17px !important;
+  border-right:1px solid rgba(255,255,255,.1);
+  color:#FFFFFF;
+}
+
+html[data-workbench='3'] .studio-brand-mark {
+  flex-basis:42px;
+  width:42px;
+  height:42px;
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:8px;
+  background:var(--v3-amber);
+  color:var(--v3-app-strong);
+  box-shadow:0 5px 15px rgba(0,0,0,.2);
+}
+
+html[data-workbench='3'] .studio-brand-title-row {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:7px;
+}
+
+html[data-workbench='3'] #header #app-title {
+  color:#FFFFFF;
+  font-size:16px;
+  font-weight:740;
+  line-height:1.15;
+}
+
+html[data-workbench='3'] .studio-edition-badge {
+  flex:0 0 auto;
+  padding:2px 6px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:4px;
+  color:#F7D99B;
+  font-size:9px;
+  font-weight:760;
+  line-height:1.1;
+}
+
+html[data-workbench='3'] #toolbar-context {
+  color:#B7C9C0;
+  font-size:10px;
+  font-weight:570;
+  line-height:1.2;
+}
+
+html[data-workbench='3'] .studio-menu-list {
+  display:flex;
+  min-width:0;
+  align-items:stretch;
+  justify-content:space-between;
+  overflow:visible;
+}
+
+html[data-workbench='3'] .studio-command-cluster {
+  display:flex;
+  min-width:0;
+  align-items:stretch;
+  gap:3px;
+}
+
+html[data-workbench='3'] .studio-command-cluster--primary {
+  flex:1 1 auto;
+}
+
+html[data-workbench='3'] .studio-command-cluster--utility {
+  flex:0 0 auto;
+  padding-left:5px;
+  border-left:1px solid rgba(255,255,255,.11);
+  background:rgba(0,0,0,.1);
+}
+
+html[data-workbench='3'] .studio-menu-group + .studio-menu-group,
+html[data-workbench='3'] .studio-menu-group + .studio-toolbar-command,
+html[data-workbench='3'] .studio-toolbar-command + .studio-menu-group {
+  border-left:0;
+}
+
+html[data-workbench='3'] #map-toolbar .studio-command.studio-toolbar-command,
+html[data-workbench='3'] .studio-menu-trigger {
+  min-width:72px;
+  height:var(--v3-topbar-height);
+  min-height:var(--v3-topbar-height);
+  gap:7px;
+  padding:0 12px;
+  border:0;
+  border-top:3px solid transparent;
+  border-bottom:3px solid transparent;
+  border-radius:0;
+  background:transparent;
+  color:#D6E3DC;
+  font-size:12px;
+  font-weight:630;
+}
+
+html[data-workbench='3'] #map-toolbar .studio-command.studio-toolbar-command:hover,
+html[data-workbench='3'] #map-toolbar .studio-command.studio-toolbar-command:focus-visible,
+html[data-workbench='3'] #map-toolbar .studio-command.studio-toolbar-command.on,
+html[data-workbench='3'] .studio-menu-trigger:hover,
+html[data-workbench='3'] .studio-menu-trigger:focus-visible,
+html[data-workbench='3'] .studio-menu-group.is-open > .studio-menu-trigger {
+  border-bottom-color:var(--v3-amber);
+  background:rgba(255,255,255,.08);
+  color:#FFFFFF;
+}
+
+html[data-workbench='3'] #map-toolbar .studio-command.studio-toolbar-command.on {
+  border-bottom-color:var(--v3-amber);
+  background:rgba(233,180,76,.16);
+  color:#FFE3A6;
+}
+
+html[data-workbench='3'] #map-toolbar .studio-command:disabled,
+html[data-workbench='3'] .studio-menu-trigger:disabled {
+  color:#7F9A8B;
+  opacity:.55;
+}
+
+html[data-workbench='3'] .studio-menu-caret {
+  color:#94AD9F;
+}
+
+html[data-workbench='3'] .studio-menu-popup {
+  top:calc(100% + 8px);
+  min-width:224px;
+  padding:7px;
+  border:1px solid #C8D3CB;
+  border-radius:8px;
+  background:rgba(255,255,255,.985);
+  box-shadow:var(--v3-shadow);
+}
+
+html[data-workbench='3'] .studio-menu-popup .studio-command {
+  min-height:44px;
+  padding:8px 10px;
+  border-radius:6px;
+  color:var(--v3-text);
+}
+
+html[data-workbench='3'] .studio-menu-popup .studio-command:hover,
+html[data-workbench='3'] .studio-menu-popup .studio-command:focus-visible {
+  background:#E7EEE9;
+  color:var(--v3-app);
+}

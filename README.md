@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [在线使用](https://sicily-love.github.io/hiking-trail-mapper/) · [功能说明](docs/FEATURES.md)
 
-![version](https://img.shields.io/badge/version-v3.1.1-blue)
+![version](https://img.shields.io/badge/version-v3.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -78,17 +78,23 @@ npm run dev
 
 | 命令 | 用途 |
 |---|---|
-| `npm run typecheck` | 检查 TypeScript 类型 |
+| `npm test` | 按当前改动运行轻量、对应测试 |
+| `npm run typecheck` | 检查 TypeScript 与 Svelte |
 | `npm run test:unit` | 运行 Node 单元测试 |
 | `npm run build` | 生成 `dist/`、根目录单 HTML 和发布清单 |
+| `npm run build:web` | 生成 `dist-web/` 中的 Web/PWA 版和带哈希的资源 |
+| `npm run build:preview` | 构建独立 MapLibre / Leaflet 地图引擎验证页 |
+| `npm run api:dev` | 启动可选本地 Fastify 地理 API |
 | `npm run test:full` | 运行完整发布测试 |
 | `npm run release:prepare` | 同步发布文件、完整测试并重新构建 `dist/` |
 
 完整测试包含真实 Chrome 功能、大项目性能、PWA 离线启动、端到端流程和响应式视觉回归。运行要求见 [测试说明](docs/TESTING.md)。
 
+Web 版可在“帮助 → 地图引擎验证”打开 MapLibre / Leaflet 对比页；自托管地理 API 的启动与参数见 [可选地理服务](docs/GEO_API.md)。主编辑工作台使用 Leaflet。
+
 ## 代码结构
 
-`src/` 是应用源码，根目录 `index.html` 只负责加载 Vite 入口。`hiking-trail-mapper.html` 和 `dist/` 由构建生成，不应直接修改。
+`src/` 是应用源码，根目录 `index.html` 只负责加载 Vite 入口。`hiking-trail-mapper.html`、`dist/` 和 `dist-web/` 由构建生成。GitHub Pages 使用 `dist-web/` 部署 Web/PWA 版。
 
 ```text
 src/
@@ -96,7 +102,7 @@ src/
 ├── core/       不依赖 DOM 的计算与数据模型
 ├── features/   测距、分段、标注、行程、下撤等功能
 ├── adapters/   Leaflet、IndexedDB、文件、天气和浏览器接口
-├── ui/         布局、侧栏、面板和对话框
+├── ui/         Svelte 组件、侧栏、面板和对话框
 └── styles/     组件、布局和主题样式
 ```
 
@@ -112,7 +118,7 @@ src/
 
 ## 版本
 
-- 当前版本：v3.1.1
+- 当前版本：v3.2.0
 - 版本记录：[CHANGELOG.md](CHANGELOG.md)
 
 ## License

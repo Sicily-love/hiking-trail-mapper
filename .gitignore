@@ -9,6 +9,8 @@ private/
 *.log
 .trash/
 dist/
+dist-web/
+dist-preview/
 .vite-build/
 node_modules/
 

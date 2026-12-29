@@ -7,7 +7,12 @@ const root = path.resolve(__dirname, '../..');
 const iconPath = path.join(root, 'src/ui/icons.ts');
 const workbenchPath = path.join(root, 'src/ui/layout/workbench.ts');
 const cssPath = path.join(root, 'src/styles/studio.css');
-const v3CssPath = path.join(root, 'src/styles/workbench-v3.css');
+const v3CssPaths = [
+  'foundation.css',
+  'navigation.css',
+  'map-analysis.css',
+  'overlays-responsive.css',
+].map(name => path.join(root, 'src/styles/workbench', name));
 const componentCssPath = path.join(root, 'src/styles/components.css');
 const floatingPanelPath = path.join(root, 'src/ui/floating-panel.ts');
 const toastPath = path.join(root, 'src/ui/toast.ts');
@@ -17,19 +22,21 @@ const shellPath = path.join(root, 'src/ui/layout/app-shell.ts');
 const runtimePath = path.join(root, 'src/app/runtime/studio.ts');
 const commandOwnerPath = path.join(root, 'src/app/runtime/command-owner.ts');
 const sidebarRuntimePath = path.join(root, 'src/ui/sidebar/runtime-owner.ts');
+const trailLibraryPath = path.join(root, 'src/ui/sidebar/trail-library-owner.ts');
+const itinerarySidebarPath = path.join(root, 'src/ui/sidebar/itinerary-owner.ts');
 const stitchRuntimePath = path.join(root, 'src/features/stitch/runtime-owner.ts');
 const iconSource = fs.readFileSync(iconPath, 'utf8');
 const workbenchSource = fs.readFileSync(workbenchPath, 'utf8');
 const css = fs.readFileSync(cssPath, 'utf8');
-const v3Css = fs.readFileSync(v3CssPath, 'utf8');
+const v3Css = v3CssPaths.map(file => fs.readFileSync(file, 'utf8')).join('\n');
 const workbenchCss = `${css}\n${v3Css}`;
 const componentCss = fs.readFileSync(componentCssPath, 'utf8');
 const floatingPanelSource = fs.readFileSync(floatingPanelPath, 'utf8');
 const toastSource = fs.readFileSync(toastPath, 'utf8');
 const mainSource = fs.readFileSync(mainPath, 'utf8');
 const bootstrapSource = fs.readFileSync(bootstrapPath, 'utf8');
-const shellSource = fs.readFileSync(shellPath, 'utf8');
-const runtimeSource = [runtimePath, commandOwnerPath, sidebarRuntimePath]
+const shellSource = [shellPath, ...['AppShell','SidebarShell','ImportDialog','ElevationDock','ActivityRail','CommandBar','MapToolPanels'].map(name => path.join(root, 'src/ui/layout', name + '.svelte'))].map(file => fs.readFileSync(file, 'utf8')).join('\n');
+const runtimeSource = [runtimePath, commandOwnerPath, sidebarRuntimePath, trailLibraryPath, itinerarySidebarPath]
   .map(file => fs.readFileSync(file, 'utf8'))
   .join('\n');
 const stitchRuntimeSource = fs.readFileSync(stitchRuntimePath, 'utf8');
@@ -141,7 +148,8 @@ test('top toolbar keeps only multi-command menus and flattens direct commands', 
       .forEach(id => assert.ok(workbenchSource.includes(`'${id}'`), id));
   }
   assert.strictEqual(workbenchSource.includes('studio-quick-actions'), false);
-  assert.ok(workbenchSource.includes('toolbar.replaceChildren(brandView.brand, menuList)'));
+  assert.ok(shellSource.includes('<CommandBar />'));
+  assert.ok(shellSource.includes('class="studio-menu-list"'));
 });
 
 test('activity rail exposes trail groups as its first dedicated destination', () => {
@@ -151,7 +159,7 @@ test('activity rail exposes trail groups as its first dedicated destination', ()
   } else {
     expected.forEach(label => assert.ok(workbenchSource.includes(`label: '${label}'`), label));
   }
-  assert.ok(workbenchSource.includes('aria-controls'));
+  assert.ok(shellSource.includes('aria-controls="sidebar"'));
   assert.ok(workbenchSource.includes("button.setAttribute('aria-current', 'page')"));
   assert.strictEqual(shellSource.includes('sidebar-toggle'), false);
   assert.strictEqual(shellSource.includes('tab-escape'), false);
@@ -164,7 +172,7 @@ test('map modes and trail groups own dedicated far-left rail destinations', () =
   } else {
     expectedModes.forEach(mode => assert.ok(workbenchSource.includes(`mode: '${mode}'`), mode));
   }
-  assert.ok(shellSource.indexOf('id="map-mode-controls"') < shellSource.indexOf('id="map"'));
+  assert.ok(shellSource.indexOf('<ActivityRail />') < shellSource.indexOf('id="map"'));
   assert.ok(shellSource.includes('id="tab-groups"'));
   assert.ok(shellSource.includes('id="trail-group-panel"'));
   assert.ok(shellSource.includes('id="trail-group-list"'));
@@ -176,7 +184,8 @@ test('map modes and trail groups own dedicated far-left rail destinations', () =
   assert.ok(runtimeSource.includes('groups:STUDIO_COMMANDS.WORKSPACE_GROUPS'));
   assert.ok(runtimeSource.includes("register(STUDIO_COMMANDS.WORKSPACE_GROUPS"));
   assert.strictEqual(runtimeSource.includes('list.appendChild(tabs)'), false);
-  assert.ok(workbenchSource.includes('root.appendChild(modeSwitcher)'));
+  assert.ok(shellSource.includes('class="studio-activity-rail"'));
+  assert.ok(shellSource.includes('id="map-mode-controls"'));
   assert.ok(workbenchSource.includes("modeSwitcher.className = 'studio-mode-switcher'"));
   assert.ok(workbenchSource.includes("shortLabelZh: '海拔'"));
   assert.ok(workbenchSource.includes("shortLabelZh: '标注点'"));
@@ -189,10 +198,10 @@ test('map modes and trail groups own dedicated far-left rail destinations', () =
 test('bottom dock is a fixed elevation surface without duplicate navigation tabs', () => {
   if(workbenchModule) assert.strictEqual(workbenchModule.BOTTOM_TAB_DEFINITIONS, undefined);
   assert.ok(workbenchSource.includes('function buildAnalysisDock('));
-  assert.ok(workbenchSource.includes("pane.dataset.analysisPanel = 'elevation'"));
-  assert.ok(workbenchSource.includes("elevationPanel.classList.add('studio-docked-panel')"));
-  assert.ok(workbenchSource.includes("measurePanel.classList.add('studio-elevation-measure-actions')"));
-  assert.ok(workbenchSource.includes('root.append(content)'));
+  assert.ok(shellSource.includes('data-analysis-panel="elevation"'));
+  assert.ok(workbenchSource.includes("classList.add('studio-docked-panel')"));
+  assert.ok(workbenchSource.includes("classList.add('studio-elevation-measure-actions')"));
+  assert.ok(shellSource.includes('class="studio-bottom-content"'));
   assert.strictEqual(workbenchSource.includes('PANEL_LOG'), false);
   assert.strictEqual(workbenchSource.includes('studio-bottom-tab'), false);
 });
@@ -219,8 +228,8 @@ test('measurement actions remain available inside expanded and collapsed elevati
   assert.ok(css.includes('cursor:grabbing'));
 });
 
-test('route import dialog keeps the v3 copy concise', () => {
-  assert.ok(shellSource.includes('导入路线文件或恢复项目备份。'));
+test('shared import dialog keeps the v3 copy concise', () => {
+  assert.ok(shellSource.includes('导入轨迹、水系，或恢复项目备份。'));
   assert.ok(shellSource.includes('选择或拖入 KML / ZIP'));
   assert.ok(shellSource.includes('可一次选择多个文件'));
   assert.ok(shellSource.includes('恢复轨迹、行程与标注'));
@@ -230,12 +239,12 @@ test('route import dialog keeps the v3 copy concise', () => {
 test('trail stitching selects from zero then edits ordered parts on the map', () => {
   assert.ok(workbenchSource.includes("'stitch-btn'"));
   assert.ok(workbenchSource.includes('STUDIO_COMMANDS.TRAIL_STITCH'));
-  assert.ok(shellSource.includes('id="stitch-btn"'));
+  assert.ok(shellSource.includes('{@render command(id)}'));
   assert.ok(runtimeSource.includes('createStitchRuntime'));
   assert.ok(stitchRuntimeSource.includes('async function command()'));
   assert.ok(stitchRuntimeSource.includes('studioDialogs.openCustom'));
   assert.ok(stitchRuntimeSource.includes('stitchTrails(state.parts.map'));
-  assert.ok(stitchRuntimeSource.includes('fileImportController.addTrail(trail)'));
+  assert.ok(stitchRuntimeSource.includes('fileImportController.addTrail('));
   assert.ok(css.includes('.stitch-trail-row'));
   assert.ok(shellSource.includes('id="stitch-panel"'));
   assert.ok(shellSource.includes('id="stitch-parts"'));
@@ -261,17 +270,13 @@ test('trail stitching selects from zero then edits ordered parts on the map', ()
   assert.ok(workbenchSource.includes("'stitch-close': { icon: 'x'"));
 });
 
-test('layout moves existing ID nodes without cloning or HTML string copies', () => {
-  assert.ok(workbenchSource.includes('pane.appendChild(elevationPanel)'));
-  assert.ok(workbenchSource.includes('pane.appendChild(measurePanel)'));
-  assert.ok(workbenchSource.includes('mapStage.append(map, analysisDock)'));
-  assert.ok(workbenchSource.includes('mapStage.appendChild(segmentPanel)'));
-  assert.ok(workbenchSource.includes('mapStage.appendChild(stitchPanel)'));
-  assert.ok(workbenchSource.includes('workspace.append(activityRail.root, sidebarScrim, sidebarElement, mapStage)'));
-  assert.ok(workbenchSource.includes('main.replaceChildren(header, workspace)'));
-  assert.strictEqual(workbenchSource.includes('cloneNode'), false);
-  assert.strictEqual(workbenchSource.includes('innerHTML'), false);
-  assert.strictEqual(workbenchSource.includes('insertAdjacentHTML'), false);
+test('component shell owns final workspace structure before the runtime binds', () => {
+  for(const marker of ['class="studio-workspace"','class="studio-map-stage"','id="workbench-elevation-analysis"','<SidebarShell />','<ElevationDock />','id="measure-panel"','id="segment-panel"','id="stitch-panel"']) {
+    assert.ok(shellSource.includes(marker), marker);
+  }
+  assert.ok(!workbenchSource.includes('main.replaceChildren(header, workspace)'));
+  assert.ok(!workbenchSource.includes('cloneNode'));
+  assert.ok(!workbenchSource.includes('innerHTML'));
 });
 
 test('sidebar collapse control belongs to the persistent sidebar heading', () => {
@@ -283,8 +288,8 @@ test('sidebar collapse control belongs to the persistent sidebar heading', () =>
 });
 
 test('every trail card exposes one typed rename action', () => {
-  assert.ok(runtimeSource.includes('class="trail-rename-btn"'));
-  assert.ok(runtimeSource.includes("createWorkbenchIcon(document, 'pencil'"));
+  assert.ok(fs.readFileSync(path.join(root, 'src/ui/sidebar/TrailCardHeader.svelte'), 'utf8').includes('class="trail-rename-btn"'));
+  assert.ok(fs.readFileSync(path.join(root, 'src/ui/sidebar/TrailCardHeader.svelte'), 'utf8').includes("createWorkbenchIcon(node.ownerDocument, 'pencil'"));
   assert.match(runtimeSource, /async function editTrailName\(tr(?:: any)?\)/);
   assert.ok(runtimeSource.includes('trailController.renameTrail(tr.id, newName)'));
   assert.ok(componentCss.includes('.trail-rename-btn'));
@@ -309,7 +314,7 @@ test('menus support keyboard navigation, Escape, and outside-click close', () =>
     .forEach(key => assert.ok(workbenchSource.includes(`'${key}'`), key));
   assert.ok(workbenchSource.includes("document.addEventListener('click', onDocumentClick, true)"));
   assert.ok(workbenchSource.includes("document.addEventListener('keydown', onDocumentKeydown)"));
-  assert.ok(workbenchSource.includes("trigger.setAttribute('aria-haspopup', 'menu')"));
+  assert.ok(shellSource.includes('aria-haspopup="menu"'));
   assert.ok(workbenchSource.includes("trigger.setAttribute('aria-expanded', 'false')"));
   assert.ok(css.includes("#map-toolbar.studio-menubar"));
   assert.ok(css.includes('pointer-events:auto;'));
@@ -334,22 +339,22 @@ test('upgrade is idempotent and persists only meaningful activity state', () => 
   assert.strictEqual(workbenchSource.includes('hiking_workbench2_bottom_tab'), false);
 });
 
-test('bootstrap activates Workbench 3.0 after the direct runtime starts', () => {
+test('bootstrap mounts the final Workbench structure before the direct runtime starts', () => {
   const runtimeIndex = bootstrapSource.indexOf('startStudioRuntime({ document, commands, dialogs })');
   const workbenchIndex = bootstrapSource.indexOf(
     'resolveWorkbenchStorage(document),\n    commands,',
   );
   assert.ok(runtimeIndex >= 0);
-  assert.ok(workbenchIndex > runtimeIndex);
+  assert.ok(workbenchIndex >= 0 && workbenchIndex < runtimeIndex);
   assert.ok(bootstrapSource.includes("throw new Error('Outdoor Route Studio could not mount the Workbench layout')"));
   assert.ok(bootstrapSource.includes('version: STUDIO_VERSION'));
   assert.ok(bootstrapSource.includes('architecture: 2'));
 });
 
-test('Workbench v3 stylesheet loads after the stable Studio stylesheet', () => {
+test('Workbench component styles load after the stable Studio stylesheet', () => {
   const legacyIndex = mainSource.indexOf("import './styles/components.css'");
   const studioIndex = mainSource.indexOf("import './styles/studio.css'");
-  const v3Index = mainSource.indexOf("import './styles/workbench-v3.css'");
+  const v3Index = mainSource.indexOf("import './styles/workbench/foundation.css'");
   assert.ok(legacyIndex >= 0);
   assert.ok(studioIndex > legacyIndex);
   assert.ok(v3Index > studioIndex);

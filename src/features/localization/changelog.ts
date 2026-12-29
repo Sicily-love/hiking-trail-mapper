@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG = [
   {
+    version: 'v3.2.0',
+    date: '2026-12-29',
+    items: {
+      zh: ['完成本地优先架构升级，主要工作台改用 Svelte 组件，分表增量存储及差量历史，支持大型 KML Worker 和双构建。', '增加独立 MapLibre / Leaflet 地图引擎验证页，可导入轨迹与水系、拖动测距端点、预览行程并导出 PNG。', '增加可选 Fastify 地理服务，支持水系与营地天气查询、请求合并、缓存、限流和服务状态检测。'],
+      en: ['Complete the local-first architecture migration with Svelte workbench components, incremental project storage, delta history, KML workers, and dual builds.', 'Add a separate MapLibre and Leaflet map-engine preview with track and waterway import, draggable measurement endpoints, itinerary preview, and PNG export.', 'Add an optional Fastify geo service with waterways, camp weather, request coalescing, caching, rate limits, and service detection.'],
+    },
+  },
+  {
     version: 'v3.1.1',
     date: '2026-09-05',
     items: {

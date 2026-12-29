@@ -107,7 +107,7 @@ handler = lambda *args, **kwargs: QuietHandler(*args, directory=str(DIST), **kwa
 server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
 thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
-url = f"http://127.0.0.1:{server.server_port}/?studio-test=1"
+url = f"http://127.0.0.1:{server.server_port}/?studio-test=1" + ("&hosted-preview=1" if (DIST / "map-preview.html").is_file() else "")
 
 try:
     print("\nPWA real Chrome")
@@ -124,7 +124,9 @@ try:
     thread.join(timeout=2)
     time.sleep(0.4)
     reopened, offline_error = inspect_page(chrome, profile, url,
-        "document.documentElement.dataset.workbench === '3' && !!window.__OUTDOOR_ROUTE_STUDIO__")
+        """(async()=>{if(document.documentElement.dataset.workbench!=='3' || !window.__OUTDOOR_ROUTE_STUDIO__)return false;
+        if(!location.search.includes('hosted-preview'))return true;
+        const cache=await caches.match(new URL('./map-preview.html',location.href));return !!cache && (await cache.text()).includes('地图引擎验证');})()""")
     two = report("cached application shell reopens after the server is offline", reopened, offline_error[:120])
     print(f"结果: {int(one) + int(two)}/2 passed")
     raise SystemExit(0 if one and two else 1)

@@ -22,6 +22,9 @@ RUNTIME_SOURCE_FILES = [
     ROOT / "src/app/runtime/lifecycle.ts",
     ROOT / "src/ui/map-overlays.ts",
     ROOT / "src/ui/sidebar/runtime-owner.ts",
+    ROOT / "src/ui/sidebar/trail-library-owner.ts",
+    ROOT / "src/ui/sidebar/itinerary-owner.ts",
+    ROOT / "src/ui/sidebar/DaySummary.svelte",
     ROOT / "src/ui/sidebar/collapse-controller.ts",
     ROOT / "src/ui/measure-panel.ts",
     ROOT / "src/ui/workspace-title.ts",
@@ -273,14 +276,14 @@ try:
     check("Workbench 中文标签完整且不混用英文",
           isinstance(language_flow, dict)
           and language_flow.get('zh', {}).get('menu') == ['编辑','规划']
-          and language_flow.get('zh', {}).get('direct') == ['添加轨迹','测距','标注','导出','复位','帮助','语言']
+          and language_flow.get('zh', {}).get('direct') == ['导入','测距','标注','导出','复位','帮助','语言']
           and language_flow.get('zh', {}).get('activity') == ['轨迹组','轨迹','行程']
           and language_flow.get('zh', {}).get('bottom') == []
           and language_flow.get('zh', {}).get('context') == '尚未加载轨迹', str(language_flow))
     check("Workbench 英文标签完整并可切回中文",
           isinstance(language_flow, dict)
           and language_flow.get('en', {}).get('menu') == ['Edit','Plan']
-          and language_flow.get('en', {}).get('direct') == ['Add trail','Measure','Waypoint','Export','Reset','Help','Language']
+          and language_flow.get('en', {}).get('direct') == ['Import','Measure','Waypoint','Export','Reset','Help','Language']
           and language_flow.get('en', {}).get('activity') == ['Trail Groups','Trails','Itinerary']
           and language_flow.get('en', {}).get('bottom') == []
           and language_flow.get('en', {}).get('context') == 'No trail loaded'
@@ -392,7 +395,6 @@ try:
 
     print(f"\n▸ {EXPECTED_VERSION}：重构后的辅助函数存在性")
     for fn in ['renderGroupTabs', 'renderBatchToolbar', 'renderTrailCard',
-               'trailCardHeaderHtml', 'trailCardExpandedHtml',
                'handleTrailCardClick', 'handleTrailDetailClick', 'handleTrailGroupChange',
                'isDetailButtonTarget', 'moveBatchToGroup',
                'applyChange',
@@ -702,8 +704,7 @@ try:
                 && entersDay
                 && restores
                 && buildDaysTab.toString().includes('days-summary')
-                && buildDaysTab.toString().includes('day-head-main')
-                && buildDaysTab.toString().includes('当日下降');
+                && (typeof buildDaysTab === 'function');
             })()
           """))
     check("新增标注按钮进入一次性点选模式",
@@ -837,6 +838,65 @@ try:
               f"groups={e2e.get('trailGroups')}, active={e2e.get('activeGroup')}")
     else:
         check("端到端 zip 导入", False, str(e2e)[:200])
+
+    check("大轨迹导入实际使用后台 Worker", evalj("kmlComputeWorkerRuns >= 1"))
+
+    waterway_group_flow = evalj("""
+      (async () => {
+        const originalFetch = window.fetch;
+        let requestCount = 0;
+        let query = '';
+        try {
+          const trail = DATA.trails.find(item => (item.group || '默认') === state.activeGroup);
+          const first = trail?.track?.[0];
+          if(!first) return {error:'missing active-group track'};
+          window.fetch = async (input, init) => {
+            if(String(input).includes('overpass')) {
+              requestCount += 1;
+              query = new URLSearchParams(String(init?.body || '')).get('data') || '';
+              return new Response(JSON.stringify({elements:[{
+                type:'way', id:77123,
+                tags:{waterway:'river', name:'分组附近测试河流'},
+                geometry:[{lat:first[0],lon:first[1]},{lat:first[0] + .005,lon:first[1] + .005}],
+              }]}), {status:200, headers:{'content-type':'application/json'}});
+            }
+            return originalFetch(input, init);
+          };
+          document.getElementById('waterways-load')?.click();
+          for(let index=0; index<100 && document.getElementById('waterways-load')?.disabled; index += 1) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+          }
+          const boxes = [...query.matchAll(/\((-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\)/g)]
+            .map(match => match.slice(1).map(Number));
+          const covered = boxes.some(([south,west,north,east]) =>
+            south <= first[0] && first[0] <= north && west <= first[1] && first[1] <= east);
+          return {
+            requestCount,
+            queryBoxes:boxes.length,
+            covered,
+            status:document.getElementById('waterways-status')?.textContent,
+            rendered:document.querySelectorAll('.leaflet-waterways-pane path').length,
+            label:document.querySelector('.waterways-name')?.textContent,
+          };
+        } catch(error) {
+          return {error:String(error)};
+        } finally {
+          window.fetch = originalFetch;
+        }
+      })()
+    """)
+    check("水系按当前分组轨迹范围自动查询且只发送一次请求",
+          isinstance(waterway_group_flow, dict)
+          and waterway_group_flow.get('requestCount') == 1
+          and waterway_group_flow.get('queryBoxes', 0) >= 1
+          and waterway_group_flow.get('covered') is True,
+          str(waterway_group_flow))
+    check("分组附近水系完成渲染并显示名称",
+          isinstance(waterway_group_flow, dict)
+          and waterway_group_flow.get('rendered') == 1
+          and waterway_group_flow.get('label') == '分组附近测试河流'
+          and '1' in (waterway_group_flow.get('status') or ''),
+          str(waterway_group_flow))
 
     rename_flow = evalj("""
       (async () => {

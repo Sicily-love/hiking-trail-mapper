@@ -13,6 +13,7 @@ Outdoor Route Studio 的测试目录与分层。 / Test directories and layers f
 常用命令：
 
 ```bash
+npm test
 npm run test:unit
 node tests/unit/test_indexeddb_adapter.js
 node tests/unit/test_interaction_manager.js
@@ -25,6 +26,8 @@ uv run --with websocket-client python3 tests/browser/test_large_project_performa
 ./tests/run_full_test_suite.sh
 npm run test:visual:capture
 ```
+
+`npm test` 是日常轻量入口，会根据当前改动选择对应单元套件并在需要时运行类型检查。`npm run test:unit` 运行全部单元套件；`npm run test:full` 保留给发布和高风险改动。
 
 入口测试必须区分：
 
@@ -45,6 +48,7 @@ npm run test:visual:capture
 Common commands:
 
 ```bash
+npm test
 npm run test:unit
 node tests/unit/test_interaction_manager.js
 node tests/unit/test_interaction_runtime.js
@@ -53,6 +57,8 @@ node tests/unit/test_command_dialog.js
 ./tests/run_full_test_suite.sh
 npm run test:visual:capture
 ```
+
+`npm test` is the lightweight daily entrypoint: it selects related unit suites from current changes and type-checks when needed. `npm run test:unit` runs every unit suite, while `npm run test:full` is reserved for releases and high-risk changes.
 
 Entry tests must distinguish:
 

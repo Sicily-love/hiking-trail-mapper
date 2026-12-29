@@ -1,11 +1,26 @@
+import type * as App from '../../app/index.ts';
+import type * as Core from '../../core/index.ts';
+import type {RuntimeTrail, LeafletNamespace} from '../../app/runtime/types.ts';
+import type {RuntimeRenderStats} from '../../app/runtime/render-owner.ts';
+import type {MeasureRuntime} from '../measure/runtime-owner.ts';
+import type {DayPreviewInteractionState} from '../itinerary/controller.ts';
+
 export interface ElevationRuntimeDependencies {
   document: Document;
   window: Window;
-  leaflet: any;
-  map: any;
-  app: any;
-  core: any;
-  [name: string]: any;
+  leaflet: LeafletNamespace;
+  map: ReturnType<LeafletNamespace['map']>;
+  app: typeof App;
+  core: typeof Core;
+  selectors: App.AppStateSelectors<RuntimeTrail>;
+  projectSelectors: App.ProjectSelectors<RuntimeTrail>;
+  measureState: MeasureRuntime['state'];
+  dayPreviewState: Readonly<DayPreviewInteractionState>;
+  trackBreaksInRange: typeof Core.trackBreaksInRange;
+  t(key:string):string;
+  invalidateChart():void;
+  renderRuntimeStats: RuntimeRenderStats;
+  formatTrackPointCoordinates(point: [number,number]):string;
 }
 
 /** Owns elevation Canvas rendering, hit testing, and temporary map inspection. */

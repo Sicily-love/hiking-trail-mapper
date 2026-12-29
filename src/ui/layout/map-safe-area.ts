@@ -28,6 +28,7 @@ const DEFAULT_OCCLUDERS = [
   '#segment-panel',
   '#addescape-panel',
   '#stitch-panel',
+  '.map-layers-control[open]',
 ] as const;
 
 function intersection(first: LayoutRect, second: LayoutRect): LayoutRect | null {

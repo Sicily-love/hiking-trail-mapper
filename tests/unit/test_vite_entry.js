@@ -36,8 +36,9 @@ T('main.ts owns the one bootstrap path and ordered stylesheet imports', () => {
   assert.ok(main.includes("import './styles/components.css'"));
   assert.ok(main.includes("import './styles/studio.css'"));
   assert.ok(main.indexOf("import './styles/components.css'") < main.indexOf("import './styles/studio.css'"));
-  assert.ok(main.includes("import './styles/workbench-v3.css'"));
-  assert.ok(main.indexOf("import './styles/studio.css'") < main.indexOf("import './styles/workbench-v3.css'"));
+  assert.ok(main.includes("import './styles/workbench/foundation.css'"));
+  assert.ok(main.includes("import './styles/workbench/overlays-responsive.css'"));
+  assert.ok(main.indexOf("import './styles/studio.css'") < main.indexOf("import './styles/workbench/foundation.css'"));
   assert.ok(main.includes("import { bootstrapOutdoorRouteStudio } from './app/bootstrap.ts'"));
   assert.strictEqual((main.match(/bootstrapOutdoorRouteStudio\(/g) || []).length, 1);
 });
@@ -56,8 +57,8 @@ T('bootstrap mounts the shell and activates source modules once', () => {
   assert.strictEqual(bootstrap.includes('composeClassicRuntime'), false);
   assert.ok(bootstrap.includes('resolveWorkbenchStorage(document),\n    commands,'));
   assert.ok(
-    bootstrap.indexOf('startStudioRuntime({ document, commands, dialogs })')
-      < bootstrap.indexOf('resolveWorkbenchStorage(document),\n    commands,'),
+    bootstrap.indexOf('resolveWorkbenchStorage(document),\n    commands,')
+      < bootstrap.indexOf('startStudioRuntime({ document, commands, dialogs })'),
   );
 });
 

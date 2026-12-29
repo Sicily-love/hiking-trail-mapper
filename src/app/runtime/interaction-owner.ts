@@ -2,6 +2,7 @@ import type {
   ActiveInteractionKind,
   InteractionCancelReason,
   InteractionOwner,
+  InteractionTask,
 } from '../interactions/types.ts';
 
 export interface InteractionSessionLike {
@@ -13,7 +14,7 @@ export interface InteractionSessionLike {
   setPhase(phase: string): boolean;
   dispatch(event: object): boolean;
   cancel(reason?: InteractionCancelReason): boolean;
-  frame(callback: (timestamp: number, session: InteractionSessionLike) => void): unknown;
+  frame(callback: (timestamp: number, session: InteractionSessionLike) => void): InteractionTask | null;
   delay(delayMs: number, callback: (session: InteractionSessionLike) => void): unknown;
 }
 
@@ -61,7 +62,7 @@ export interface RuntimeInteractionOwner<TTrail extends {id: string}> {
   cancel(kind: ActiveInteractionKind, reason?: InteractionCancelReason): boolean;
   isCurrent(kind: ActiveInteractionKind, trailId?: string | null): boolean;
   setPhase(kind: ActiveInteractionKind, phase: string): boolean;
-  scheduleFrame(kind: ActiveInteractionKind, callback: (session: InteractionSessionLike) => void): unknown;
+  scheduleFrame(kind: ActiveInteractionKind, callback: (session: InteractionSessionLike) => void): InteractionTask | null;
   ownerIsCurrent(session?: InteractionSessionLike): boolean;
   revalidate(): boolean;
   dispatch(kind: ActiveInteractionKind, event: object): boolean;
@@ -157,7 +158,7 @@ export function createRuntimeInteractionOwner<TTrail extends {id: string}>(
     scheduleFrame(
       kind: ActiveInteractionKind,
       callback: (session: InteractionSessionLike) => void,
-    ): unknown {
+    ): InteractionTask | null {
       const current = dependencies.manager.current;
       if(current.kind !== kind || !revalidate()) return null;
       return current.frame(() => callback(current));

@@ -27,6 +27,7 @@ export function upsertLeafletPolyline(
 }
 
 import { planKeyedWaypointDiff } from '../core/performance/waypoint-diff.ts';
+import type {TrackMapRenderer} from '../features/map/renderer.ts';
 import type { TrackPolylineRenderModel, TrackRenderModel } from '../features/map/render-model.ts';
 import type {
   TrackPointInspectionRenderModel,
@@ -106,10 +107,7 @@ export interface LeafletTrackRendererOptions {
   onSelectTrail: (trailId: string) => void;
 }
 
-export interface LeafletTrackRenderer {
-  render(model: TrackRenderModel): void;
-  dispose(): void;
-}
+export type LeafletTrackRenderer = TrackMapRenderer;
 
 /** Owns Leaflet polylines and event subscriptions; callers provide declarative models only. */
 export function createLeafletTrackRenderer(options: LeafletTrackRendererOptions): LeafletTrackRenderer {

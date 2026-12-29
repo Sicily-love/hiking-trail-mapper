@@ -129,7 +129,11 @@ function createHarness(trails) {
   });
 
   await T('direct runtime keeps trail mutation behind the typed controller', () => {
-    const source = [read('src/app/runtime/studio.ts'), read('src/ui/sidebar/runtime-owner.ts')].join('\n');
+    const source = [
+      read('src/app/runtime/studio.ts'),
+      read('src/ui/sidebar/runtime-owner.ts'),
+      read('src/ui/sidebar/trail-library-owner.ts'),
+    ].join('\n');
     assert.match(source, /createTrailController\(runtimeContext/);
     assert.match(source, /trailController\.deleteTrail/);
     assert.match(source, /trailController\.renameTrail/);

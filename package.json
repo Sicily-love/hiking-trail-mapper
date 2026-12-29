@@ -1,14 +1,15 @@
 {
   "name": "hiking-trail-mapper",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "private": true,
   "description": "Static KML hiking trail mapper with a modular TypeScript core and single-file-compatible release.",
   "scripts": {
-    "test": "npm run test:unit",
+    "test": "npm run test:affected",
+    "test:affected": "node tests/run_affected_tests.mjs",
     "test:unit": "node tests/unit/run_unit_tests.mjs",
     "test:full": "./tests/run_full_test_suite.sh",
     "test:visual:capture": "./tests/visual/run_visual_capture.sh",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
     "check:core": "node -e \"require('./src/core/index.ts')\"",
     "check:release-metadata": "python3 scripts/release/check_release_metadata.py",
     "release:check": "./tests/run_full_test_suite.sh",
@@ -18,13 +19,25 @@
     "dev": "vite --host 127.0.0.1 --open /",
     "build": "node scripts/build/build_release.mjs",
     "release:prepare": "./scripts/release/prepare_release.sh",
-    "version:bump": "node scripts/release/bump_version.mjs"
+    "version:bump": "node scripts/release/bump_version.mjs",
+    "build:web": "node scripts/build/build_release.mjs --web --outDir dist-web",
+    "api:dev": "node server/main.ts",
+    "build:preview": "node scripts/build/build_release.mjs --preview --outDir dist-preview"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^4.0.4",
+    "@types/node": "24.19.5",
+    "fake-indexeddb": "^6.2.9",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
     "typescript": "^5.5.0",
     "vite": "^5.0.0"
   },
   "dependencies": {
-    "lucide": "^1.24.0"
+    "@fastify/cors": "11.4.3",
+    "@fastify/rate-limit": "10.3.0",
+    "fastify": "5.12.10",
+    "lucide": "^1.24.0",
+    "maplibre-gl": "5.24.2"
   }
 }

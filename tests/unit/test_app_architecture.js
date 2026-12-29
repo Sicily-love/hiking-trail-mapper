@@ -59,6 +59,24 @@ T('Leaflet adapter updates existing lines without recreating them', () => {
   assert.strictEqual(line.back, true);
 });
 
+T('domain modules have no imports from UI, browser adapters or application runtime', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ts = require('typescript');
+  const root = path.resolve(__dirname, '../../src/core');
+  for(const name of fs.readdirSync(root, {recursive:true})) {
+    if(!name.endsWith('.ts')) continue;
+    const file = path.join(root, name);
+    const source = ts.createSourceFile(file, fs.readFileSync(file,'utf8'), ts.ScriptTarget.Latest, true);
+    for(const stmt of source.statements) {
+      if((ts.isImportDeclaration(stmt) || ts.isExportDeclaration(stmt)) && stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
+        const specifier = stmt.moduleSpecifier.text;
+        assert.ok(specifier.startsWith('.') && path.resolve(path.dirname(file),specifier).startsWith(root + path.sep), file + ': ' + specifier);
+      }
+    }
+  }
+});
+
 console.log('\n══════════════════════════════════════════════════');
 console.log(`结果: ${passed}/${passed + failed} passed`);
 process.exit(failed === 0 ? 0 : 1);

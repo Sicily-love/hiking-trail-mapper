@@ -1,3 +1,5 @@
+import {createIndexedDbProjectRepository, PROJECT_STORES} from '../../adapters/project-repository.ts';
+import type {StoredWorkspace} from '../../core/types.ts';
 import type {RuntimeContext} from '../../app/runtime/context.ts';
 import {openIndexedDbDatabase, executeIndexedDbOperation} from '../../adapters/indexed-db.ts';
 import {createStorageController, type StorageControllerEvent} from './controller.ts';
@@ -17,22 +19,30 @@ export interface RuntimeStorageTrail {
 export interface RuntimeStorageOwnerDependencies<TTrail extends RuntimeStorageTrail> {
   context: RuntimeContext<TTrail, unknown>;
   indexedDB: IDBFactory;
+  onStatus?(status: RuntimeStorageOwner['status']): void;
   activeGroup(): string | null;
   autoGenerateEscape(): boolean;
   computeSegmentedMetrics(track: RuntimeTrackPoint[], breaks: number[]): {cumulativeDescentM: number[]};
   computeDescent(elevations: number[]): number[];
   buildEscapeRoutes(waypoints: unknown[], points: Array<{lat:number; lng:number; elev:number}>, others: TTrail[]): unknown[];
-  replaceTrails(trails: TTrail[]): void;
+  replaceTrails(trails: TTrail[], metadata?: {title?: string; calc_method?: Record<string, unknown>}): void;
   restoreWorkspace(workspace: {
     activeTrails: Iterable<string>;
     activeGroup: string | null;
-    primaryByGroup: Record<string, string | null>;
+    primaryByGroup: Record<string, string>;
+    mode?: StoredWorkspace['mode'];
+    modeVisibleTags?: StoredWorkspace['modeVisibleTags'];
+    waypointModeTags?: string[];
+    display?: Pick<StoredWorkspace, 'showTrack' | 'showLabel' | 'showHighPoint'>;
+    baseLayer?: string;
+    autoGenerateEscape?: boolean;
   }): void;
   notify(message: string, type?: 'info' | 'error', durationMs?: number): void;
   warn(message: string, error: unknown): void;
 }
 
 export interface RuntimeStorageOwner {
+  readonly status: 'idle' | 'dirty' | 'saving' | 'saved' | 'failed';
   open(): Promise<IDBDatabase>;
   scheduleSave(): void;
   flush(): Promise<boolean>;
@@ -47,6 +57,8 @@ export function createRuntimeStorageOwner<TTrail extends RuntimeStorageTrail>(
 ): RuntimeStorageOwner {
   let unavailableWarningShown = false;
   const onEvent = (event: StorageControllerEvent<TTrail>): void => {
+    if(event.type === 'storage.saved') dependencies.onStatus?.(controller.status);
+    else if(event.type === 'storage.failed' || event.type === 'storage.unavailable' || event.type === 'storage.quota-exceeded') dependencies.onStatus?.('failed');
     if(event.type === 'storage.saved') {
       dependencies.notify(`✓ 已自动保存（${event.trailCount} 条轨迹）`);
     } else if(event.type === 'storage.quota-exceeded') {
@@ -60,12 +72,14 @@ export function createRuntimeStorageOwner<TTrail extends RuntimeStorageTrail>(
       }
     } else if(event.type === 'storage.failed') {
       dependencies.warn(`${event.operation} failed:`, event.error);
+      if(event.operation === 'save') dependencies.notify('项目保存失败：' + (event.error instanceof Error ? event.error.message : String(event.error)), 'error', 5000);
     }
   };
 
   const controller = createStorageController(dependencies.context, {
-    openDatabase:() => openIndexedDbDatabase(dependencies.indexedDB, 'hiking_trail_db', 1, ['trails']),
+    openDatabase:() => openIndexedDbDatabase(dependencies.indexedDB, 'hiking_trail_db', 2, PROJECT_STORES),
     execute:executeIndexedDbOperation,
+    repository:createIndexedDbProjectRepository<TTrail>(),
     storeName:'trails',
     dataKey:'main',
     onEvent,
@@ -90,7 +104,7 @@ export function createRuntimeStorageOwner<TTrail extends RuntimeStorageTrail>(
           trail._descCum = segmented?.cumulativeDescentM
             || dependencies.computeDescent(track.map(point => Number(point[2]) || 0));
         }
-        if(dependencies.autoGenerateEscape() && !trail.escape_routes?.length && trail.waypoints?.length && track.length) {
+        if((restored.workspace?.autoGenerateEscape ?? dependencies.autoGenerateEscape()) && !trail.escape_routes?.length && trail.waypoints?.length && track.length) {
           const points = track.map(point => ({lat:point[0], lng:point[1], elev:Number(point[2]) || 0}));
           trail.escape_routes = dependencies.buildEscapeRoutes(
             trail.waypoints,
@@ -99,12 +113,16 @@ export function createRuntimeStorageOwner<TTrail extends RuntimeStorageTrail>(
           );
         }
       }
-      dependencies.replaceTrails(trails);
+      dependencies.replaceTrails(trails, {title:restored.title, calc_method:restored.calc_method});
       dependencies.restoreWorkspace({
         activeTrails:restored.activeTrails,
         activeGroup:restored.activeGroup,
-        primaryByGroup:restored.primaryByGroup,
+        primaryByGroup:Object.fromEntries(Object.entries(restored.primaryByGroup).filter((entry): entry is [string, string] => entry[1] !== null)),
+        ...restored.workspace,
+        display:restored.workspace ? {showTrack:restored.workspace.showTrack, showLabel:restored.workspace.showLabel, showHighPoint:restored.workspace.showHighPoint} : undefined,
       });
+      // Commit a validated legacy snapshot to the entity store on the next save.
+      controller.scheduleSave();
       return true;
     } catch(error) {
       dependencies.warn('load failed:', error);
@@ -113,9 +131,10 @@ export function createRuntimeStorageOwner<TTrail extends RuntimeStorageTrail>(
   };
 
   return Object.freeze({
+    get status() { return controller.status; },
     open:controller.open,
-    scheduleSave:controller.scheduleSave,
-    flush:controller.flush,
+    scheduleSave() { controller.scheduleSave(); dependencies.onStatus?.(controller.status); },
+    async flush() { const pending = controller.flush(); dependencies.onStatus?.(controller.status); return pending; },
     load,
     clear:controller.clear,
     dispose:controller.dispose,

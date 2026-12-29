@@ -1,0 +1,199 @@
+/* Itinerary timeline */
+html[data-workbench='3'] #tab-days .days-summary {
+  margin:0 0 14px;
+  padding:0 0 12px;
+  border:0;
+  border-bottom:1px solid var(--v3-line);
+  border-radius:0;
+  background:transparent;
+}
+
+html[data-workbench='3'] #tab-days .day-block {
+  position:relative;
+  margin:0 0 12px 8px;
+  overflow:visible;
+  border:1px solid var(--v3-line);
+  border-left:0;
+  border-radius:8px;
+  background:var(--v3-paper);
+  box-shadow:0 4px 12px rgba(22,46,36,.075);
+}
+
+html[data-workbench='3'] #tab-days .day-block::before {
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:-6px;
+  width:6px;
+  border-radius:6px 0 0 6px;
+  background:var(--day-color);
+  content:'';
+}
+
+html[data-workbench='3'] #tab-days .day-hdr {
+  min-height:64px;
+  padding:11px 10px 11px 12px;
+  border-radius:8px 8px 0 0;
+}
+
+html[data-workbench='3'] #tab-days .day-tag {
+  width:38px;
+  height:38px;
+  border-radius:7px;
+  font-size:11px;
+}
+
+html[data-workbench='3'] #tab-days .day-route {
+  color:var(--v3-ink);
+  font-size:12px;
+  font-weight:690;
+}
+
+html[data-workbench='3'] #tab-days .day-title {
+  color:var(--v3-muted);
+  font-size:10px;
+}
+
+html[data-workbench='3'] #tab-days .day-body {
+  padding:0 12px 12px;
+  border-top:1px solid #E3E8E4;
+}
+
+html[data-workbench='3'] #tab-days .day-seg,
+html[data-workbench='3'] #tab-days .day-stats,
+html[data-workbench='3'] #tab-days .day-camp {
+  border-radius:7px;
+  background:#F1F5F2;
+}
+
+html[data-workbench='3'] #tab-days .day-stats {
+  grid-template-columns:minmax(0,1fr) auto;
+}
+
+/* Map and analysis */
+html[data-workbench='3'] .studio-map-stage {
+  grid-template-rows:minmax(0,1fr) 236px;
+  min-width:0;
+  background:#DDE6E0;
+  box-shadow:inset 1px 0 0 rgba(21,49,38,.08);
+}
+
+html[data-workbench='3'] .studio-map-stage:has(> .studio-bottom-dock #elev-bar.collapsed) {
+  grid-template-rows:minmax(0,1fr) 42px;
+}
+
+html[data-workbench='3'] .studio-map-stage > #map {
+  border:0;
+  background:#D9E3DC;
+}
+
+html[data-workbench='3'] .leaflet-control-zoom {
+  overflow:hidden;
+  border:1px solid rgba(32,59,47,.26) !important;
+  border-radius:8px !important;
+  box-shadow:var(--v3-shadow-soft) !important;
+}
+
+html[data-workbench='3'] .leaflet-control-zoom a {
+  width:44px !important;
+  height:44px !important;
+  font-size:22px !important;
+  line-height:44px !important;
+  background:rgba(252,253,251,.96) !important;
+  color:var(--v3-app) !important;
+}
+
+html[data-workbench='3'] .leaflet-control-zoom a:hover,
+html[data-workbench='3'] .leaflet-control-zoom a:focus-visible {
+  background:#E9F0EB !important;
+  color:var(--v3-pine) !important;
+}
+
+html[data-workbench='3'] #primary-mini {
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:8px;
+  background:rgba(18,42,35,.94);
+  box-shadow:var(--v3-shadow);
+  color:#F8FBF9;
+  backdrop-filter:blur(14px) saturate(1.08);
+}
+
+html[data-workbench='3'] #primary-mini .primary-mini__eyebrow {
+  color:#F0C76E;
+}
+
+html[data-workbench='3'] #primary-mini .primary-mini__name {
+  color:#FFFFFF;
+}
+
+html[data-workbench='3'] #primary-mini .primary-mini__stats {
+  border-top-color:rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06);
+}
+
+html[data-workbench='3'] #primary-mini .primary-mini__stats > div {
+  border-right-color:rgba(255,255,255,.12);
+}
+
+html[data-workbench='3'] #primary-mini .primary-mini__stats b {
+  color:#F6D58E;
+}
+
+html[data-workbench='3'] #primary-mini .primary-mini__stats span {
+  color:#C4D5CC;
+}
+
+html[data-workbench='3'] .studio-bottom-dock {
+  border:0;
+  border-top:1px solid var(--v3-line-strong);
+  background:var(--v3-paper);
+  box-shadow:0 -10px 26px rgba(20,45,35,.11);
+}
+
+html[data-workbench='3'] .studio-bottom-pane > #elev-bar {
+  background:#F3F7F4;
+}
+
+html[data-workbench='3'] .studio-bottom-pane #elev-bar .elev-label {
+  top:11px;
+  left:18px;
+  color:var(--v3-app);
+  font-size:12px;
+  font-weight:740;
+}
+
+html[data-workbench='3'] .studio-bottom-pane #elev-bar .elev-stats {
+  top:8px;
+  right:64px;
+  gap:12px;
+  min-height:36px;
+  padding:6px 10px;
+  border:1px solid #CBD6CE;
+  border-radius:7px;
+  background:rgba(255,255,255,.92);
+  box-shadow:0 3px 10px rgba(22,52,40,.07);
+}
+
+html[data-workbench='3'] .studio-bottom-pane #elev-toggle {
+  top:6px;
+  right:12px;
+  width:44px;
+  height:44px;
+  border-color:#B9C6BC;
+  border-radius:7px;
+  background:#F9FBF9;
+  color:var(--v3-pine);
+}
+
+html[data-workbench='3'] .studio-bottom-pane #measure-panel .panel-actions {
+  padding:6px;
+  border:1px solid rgba(39,98,75,.24);
+  border-radius:8px;
+  background:rgba(255,255,255,.95);
+  box-shadow:var(--v3-shadow-soft);
+}
+
+html[data-workbench='3'] .studio-bottom-pane #measure-panel .studio-icon-control {
+  border-radius:5px;
+}

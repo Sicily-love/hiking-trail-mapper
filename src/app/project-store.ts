@@ -1,3 +1,5 @@
+import {createReadonlyRuntimeView} from './runtime/inspector.ts';
+
 export interface ProjectState<TTrail> {
   title: string;
   trails: TTrail[];
@@ -42,13 +44,20 @@ export class ProjectStore<TTrail extends {id: string}> {
   private readonly value: ProjectState<TTrail>;
   private readonly listeners = new Set<ProjectStateListener>();
   private revision = 0;
+  private readonly readonlyView: Readonly<ProjectState<TTrail>>;
 
   constructor(seed: ProjectState<TTrail>) {
     this.value = seed;
+    this.readonlyView = createReadonlyRuntimeView(seed);
   }
 
   snapshot(): Readonly<ProjectState<TTrail>> {
     return this.value;
+  }
+
+  /** A live deeply protected read surface for new UI consumers; legacy map owners retain stable raw references during migration. */
+  readonlySnapshot(): Readonly<ProjectState<TTrail>> {
+    return this.readonlyView;
   }
 
   private emit(event: ProjectStateEventPayload): ProjectStateEvent {

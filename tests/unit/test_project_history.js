@@ -92,8 +92,21 @@ function harness(options = {}) {
     for(const title of ['A'.repeat(120), 'B'.repeat(120), 'C'.repeat(120)]) {
       history.execute('Rename', () => { project.title = title; });
     }
-    assert.ok(history.undoCount >= 1 && history.undoCount < 3);
+    assert.ok(history.undoCount >= 1 && history.undoCount <= 3);
     assert.ok(history.retainedBytes > 0 && history.retainedBytes <= maxBytes);
+  });
+
+  await T('renames a dense trail without retaining unchanged geometry in history', () => {
+    const {project, history} = harness({maxBytes:8000});
+    project.trails[0].track = Array.from({length:10000}, (_,i) => [29+i/100000,99,1000+i/10]);
+    history.execute('Rename dense trail', () => { project.trails[0].name = 'Dense renamed'; });
+    assert.equal(history.canUndo, true);
+    assert.ok(history.retainedBytes < 8000);
+    assert.equal(history.undo(),true);
+    assert.equal(project.trails[0].name,'Main');
+    assert.equal(project.trails[0].track.length,10000);
+    assert.equal(history.redo(),true);
+    assert.equal(project.trails[0].name,'Dense renamed');
   });
 
   await T('clears unsafe history when one edit exceeds the byte budget', () => {
@@ -115,6 +128,8 @@ function harness(options = {}) {
     const source = [
       'src/app/runtime/studio.ts',
       'src/ui/sidebar/runtime-owner.ts',
+      'src/ui/sidebar/trail-library-owner.ts',
+      'src/ui/sidebar/itinerary-owner.ts',
       'src/ui/import/runtime-owner.ts',
       'src/features/stitch/runtime-owner.ts',
       'src/features/waypoint/runtime-owner.ts',

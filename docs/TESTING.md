@@ -7,18 +7,58 @@
 ## 常用命令
 
 ```bash
+npm test
 npm run test:unit
 npm run typecheck
 npm run build
+npm run build:web
 ./tests/run_full_test_suite.sh
 npm run test:visual:capture
 ```
 
-- `npm run test:unit`：快速 Node 契约测试。
-- `npm run typecheck`：TypeScript 边界。
+- `npm test`：根据当前改动运行类型检查和关联单元测试；纯文档改动只检查格式。
+- `npm run test:unit`：运行全部 Node 单元与契约测试。
+- `npm run typecheck`：TypeScript 与 Svelte 类型检查。
 - `npm run build`：从小壳和 `src/` 生成自包含发布物。
+- `npm run build:web`：生成独立 Web 资源和 PWA 离线缓存清单。
 - `./tests/run_full_test_suite.sh`：发布前完整检查。
 - `npm run test:visual:capture`：真实 KML、桌面/移动断点和交互状态截图。
+
+### 地图原型与增强服务
+
+```bash
+npm run build:preview
+python3 tests/browser/test_map_preview.py
+npm run test:unit -- test_map_preview.js test_geo_api.js
+npm run build:web
+python3 tests/browser/test_geo_api_browser.py
+```
+
+引擎原型使用启用 GPU 的 Chrome、相同的 21.6 万点夹具、卫星栅格模拟响应和真实指针/触屏事件进行验证。没有可用 GPU 的 CI 环境使用 SwiftShader 运行 WebGL 兼容测试。地理服务使用本机 Fastify 和模拟上游响应，覆盖浏览器跨域、服务检测和关闭服务后的状态。本轮已将两项检查加入完整发布链。
+
+## 按改动风险选择测试
+
+日常开发默认使用 `npm test`，不要求每次改动都运行完整链：
+
+| 级别 | 命令 | 适用范围 |
+|------|------|----------|
+| 轻量 / 对应测试 | `npm test` | 文案、样式、单个 core、adapter、controller 或测试文件改动 |
+| 全部单元 | `npm run test:unit` | 跨模块、公共状态或难以准确归类的逻辑改动 |
+| 完整发布 | `npm run test:full` | 发布前，以及启动、构建、存储、导入导出或核心流程改动 |
+
+`npm test` 从工作区改动生成计划；工作区干净时检查最近一次提交。也可以显式指定文件：
+
+```bash
+npm run test:affected -- src/core/waterways.ts src/features/waterways/controller.ts
+```
+
+自动计划始终运行 `git diff --check`。TypeScript 与 Svelte 改动会运行类型检查；测试文件只运行自身；core、UI、runtime 和 adapter 会匹配相应单元套件。UI 改动会提示何时补跑视觉检查，runtime 或发布链改动会提示发布前补跑完整测试，但不会在日常开发中自动启动重型检查。
+
+- 纯文档和说明文字：格式检查即可。
+- 局部纯逻辑：类型检查 + 对应单元测试。
+- UI 样式或局部交互：对应 UI 单元测试；确实改变布局、遮挡或断点时再跑视觉测试。
+- 浏览器业务流程：对应单元测试 + 相关浏览器/E2E 部分；发布前统一跑完整链。
+- 生成物只在交付单 HTML、检查构建链或准备发布时构建。
 
 视觉与真实 Chrome 检查需要本机可启动浏览器；受限沙箱可能无法运行这部分。正式发布不能因为浏览器环境缺失而把它们视为通过。
 
@@ -140,7 +180,7 @@ E2E 以用户结果为准，不直接依赖 manager 私有字段。manager 内�
 - `.vite-build/index.html`、兼容别名和受跟踪发布物字节一致；
 - `release.json` 的 hash 与字节数匹配临时发布物；
 - 根目录 `hiking-trail-mapper.html` 没有手工漂移；
-- Pages 上传 `dist/`，不是根目录小壳；
+- Pages 上传 `dist-web/` 中的 Web/PWA 构建；
 - 文档、CHANGELOG 和发布 metadata 没有版本漂移。
 
 ## 四个管理器的最低测试集

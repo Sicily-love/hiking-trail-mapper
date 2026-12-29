@@ -7,20 +7,54 @@ The test system protects modular source, the direct runtime, real-browser behavi
 ## Common Commands
 
 ```bash
+npm test
 npm run test:unit
 npm run typecheck
 npm run build
+npm run build:web
 ./tests/run_full_test_suite.sh
 npm run test:visual:capture
 ```
 
-- `npm run test:unit`: fast Node contract tests.
+- `npm test`: run type checking and related unit suites for current changes; documentation-only changes receive a formatting check.
+- `npm run test:unit`: run all Node unit and contract suites.
 - `npm run typecheck`: TypeScript boundaries.
 - `npm run build`: generate the self-contained release from the small shell and `src/`.
+- `npm run build:web`: generate the hosted PWA and its hashed resources.
 - `./tests/run_full_test_suite.sh`: complete pre-release verification.
 - `npm run test:visual:capture`: real KML, desktop/mobile breakpoints, and interaction-state screenshots.
 
+## Choose tests by change risk
+
+Use `npm test` during normal development instead of running the complete chain for every change:
+
+| Level | Command | Use it for |
+|------|---------|------------|
+| Lightweight / affected | `npm test` | Copy, styles, one core module, adapter, controller, or test-file changes |
+| All unit suites | `npm run test:unit` | Cross-module logic, shared state, or changes that are hard to classify |
+| Full release | `npm run test:full` | Releases and high-risk startup, build, storage, import/export, or core workflow changes |
+
+`npm test` builds a plan from working-tree changes, or from the latest commit when the tree is clean. Files can also be supplied explicitly:
+
+```bash
+npm run test:affected -- src/core/waterways.ts src/features/waterways/controller.ts
+```
+
+The affected plan always runs `git diff --check`. TypeScript changes receive a type check; changed unit files run themselves; core, UI, runtime, and adapter files select related suites. UI changes print a visual-test reminder, while runtime and release changes print a full-release reminder without forcing heavyweight checks into every development iteration.
+
 Visual and real-Chrome checks require an environment that can launch a browser. A restricted sandbox may not run them. A release must not treat missing browser execution as a pass.
+
+### Map Preview and Geo API
+
+```bash
+npm run build:preview
+python3 tests/browser/test_map_preview.py
+npm run test:unit -- test_map_preview.js test_geo_api.js
+npm run build:web
+python3 tests/browser/test_geo_api_browser.py
+```
+
+The preview uses GPU-enabled Chrome, a shared 216k-point fixture, controlled raster responses, and actual pointer/touch input. CI may use SwiftShader for WebGL compatibility. The geo API browser test starts a localhost Fastify process with mocked upstream responses. Both checks run in the full release pipeline.
 
 ## Testing Principles
 
@@ -140,7 +174,7 @@ After all seven phases, the script performs a read-only release-consistency chec
 - `.vite-build/index.html`, its compatibility alias, and the tracked release are byte-identical;
 - the `release.json` hash and byte count match the temporary artifact;
 - root `hiking-trail-mapper.html` has no hand-edited drift;
-- Pages uploads `dist/`, not the root source shell;
+- Pages uploads the hosted PWA from `dist-web/`;
 - docs, CHANGELOG, and release metadata have no version drift.
 
 ## Minimum Manager Test Sets

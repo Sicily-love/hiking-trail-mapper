@@ -61,6 +61,7 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
   const maxBytes = Math.max(1024, Math.trunc(dependencies.maxBytes ?? 32 * 1024 * 1024));
   const textEncoder = new TextEncoder();
   let applying = false;
+  let pendingEdit = false;
   const retainedBytes = (): number => [...undoEntries, ...redoEntries]
     .reduce((total, entry) => total + entry.bytes, 0);
   const emitChanged = (): void => dependencies.onEvent?.({
@@ -78,8 +79,32 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
   const commit = (label: string, before: ProjectArchive<TTrail>): boolean => {
     if(applying) return false;
     const after = capture();
-    const beforeText = JSON.stringify({project:before.project, workspace:before.workspace});
-    const afterText = JSON.stringify({project:after.project, workspace:after.workspace});
+    const beforeRows = new Map(before.project.trails.map(trail => [trail.id, trail]));
+    const afterRows = new Map(after.project.trails.map(trail => [trail.id, trail]));
+    const changedIds = new Set<string>();
+    for(const [id, trail] of beforeRows) {
+      if(JSON.stringify(trail) !== JSON.stringify(afterRows.get(id))) changedIds.add(id);
+    }
+    for(const id of afterRows.keys()) if(!beforeRows.has(id)) changedIds.add(id);
+    // Store only changed fields of existing trails, plus whole added/removed entities.
+    const delta = (source: ProjectArchive<TTrail>, otherRows: Map<string, TTrail>) => {
+      const {trails, ...metadata} = source.project;
+      const entities = trails.filter(trail => changedIds.has(trail.id)).map(trail => {
+        const other = otherRows.get(trail.id);
+        if(!other) return {id:trail.id, full:trail};
+        const fields: Record<string, unknown> = {};
+        const removed: string[] = [];
+        for(const key of new Set([...Object.keys(trail), ...Object.keys(other)])) {
+          if(JSON.stringify(trail[key]) === JSON.stringify(other[key])) continue;
+          if(Object.hasOwn(trail, key)) fields[key] = trail[key];
+          else removed.push(key);
+        }
+        return {id:trail.id, fields, removed};
+      });
+      return JSON.stringify({metadata, workspace:source.workspace, order:trails.map(trail => trail.id), entities});
+    };
+    const beforeText = delta(before, afterRows);
+    const afterText = delta(after, beforeRows);
     if(beforeText === afterText) return false;
     const historyLabel = label.trim() || 'Edit project';
     const bytes = textEncoder.encode(beforeText).byteLength + textEncoder.encode(afterText).byteLength;
@@ -111,6 +136,7 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
 
   const execute = <TResult>(label: string, operation: () => TResult): TResult => {
     if(applying) return operation();
+    if(pendingEdit) throw new Error('Wait for the current project edit to finish');
     const before = capture();
     let result: TResult;
     try {
@@ -120,13 +146,14 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
       throw error;
     }
     if(isPromiseLike(result)) {
+      pendingEdit = true;
       return Promise.resolve(result).then(value => {
         commit(label, before);
         return value;
       }, error => {
         rollbackFailedOperation(before);
         throw error;
-      }) as TResult;
+      }).finally(() => { pendingEdit = false; }) as TResult;
     }
     commit(label, before);
     return result;
@@ -137,12 +164,28 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
     applying = true;
     try {
       dependencies.beforeApply?.();
+      const patch = JSON.parse(direction === 'undo' ? entry.before : entry.after) as {
+        metadata: Omit<ProjectArchive<TTrail>['project'], 'trails'>;
+        workspace: ProjectArchive<TTrail>['workspace'];
+        order: string[];
+        entities: {id:string; full?:TTrail; fields?:Record<string, unknown>; removed?:string[]}[];
+      };
+      const current = capture();
+      const rows = new Map(current.project.trails.map(trail => [trail.id, trail]));
+      for(const change of patch.entities) {
+        if(change.full) rows.set(change.id, change.full);
+        else {
+          const currentTrail = rows.get(change.id);
+          if(!currentTrail) throw new Error('Missing history trail: ' + change.id);
+          const next = {...currentTrail, ...change.fields};
+          for(const key of change.removed || []) delete next[key];
+          rows.set(change.id, next);
+        }
+      }
       const parsed = parseProjectArchive(JSON.stringify({
-        format:'outdoor-route-studio-project',
-        schemaVersion:2,
-        appVersion:dependencies.appVersion,
-        exportedAt:new Date(0).toISOString(),
-        ...JSON.parse(direction === 'undo' ? entry.before : entry.after),
+        format:'outdoor-route-studio-project', schemaVersion:2,
+        appVersion:dependencies.appVersion, exportedAt:new Date(0).toISOString(),
+        project:{...patch.metadata, trails:patch.order.map(id => rows.get(id))}, workspace:patch.workspace,
       }));
       if(!parsed.ok) throw new TypeError(parsed.message);
       applyProjectArchive(context, parsed.archive as ProjectArchive<TTrail>, 'history.restore');
@@ -157,7 +200,7 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
 
   const undo = (): boolean => {
     const entry = undoEntries.at(-1);
-    if(!entry || !applyEntry(entry, 'undo')) return false;
+    if(pendingEdit || !entry || !applyEntry(entry, 'undo')) return false;
     undoEntries.pop();
     redoEntries.push(entry);
     emitChanged();
@@ -166,7 +209,7 @@ export function createProjectHistoryController<TTrail extends ProjectArchiveTrai
 
   const redo = (): boolean => {
     const entry = redoEntries.at(-1);
-    if(!entry || !applyEntry(entry, 'redo')) return false;
+    if(pendingEdit || !entry || !applyEntry(entry, 'redo')) return false;
     redoEntries.pop();
     undoEntries.push(entry);
     emitChanged();

@@ -12,6 +12,8 @@ const runtime = [
   runtimeSource,
   read('src/app/runtime/interaction-owner.ts'),
   read('src/ui/sidebar/runtime-owner.ts'),
+  read('src/ui/sidebar/itinerary-owner.ts'),
+  read('src/ui/sidebar/trail-library-owner.ts'),
   read('src/features/stitch/runtime-owner.ts'),
   read('src/features/waypoint/runtime-owner.ts'),
   read('src/features/escape/runtime-owner.ts'),

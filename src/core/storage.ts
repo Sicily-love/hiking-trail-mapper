@@ -169,6 +169,9 @@ export function restoreStorageSnapshot<TTrail extends StorageTrailLike>(
   primaryByGroup = ensurePrimaryForActiveGroup(trails, activeGroup, primaryByGroup);
   return {
     ok: true,
+    ...(snapshot.title !== undefined ? {title:snapshot.title} : {}),
+    ...(snapshot.calc_method !== undefined ? {calc_method:snapshot.calc_method} : {}),
+    ...(snapshot.workspace !== undefined ? {workspace:snapshot.workspace} : {}),
     trails,
     activeTrails,
     activeGroup,

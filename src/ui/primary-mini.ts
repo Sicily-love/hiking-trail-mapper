@@ -1,6 +1,6 @@
 export interface PrimaryMiniTrail {
   name: string;
-  stats: {distance_km: number; ascent_m: number; descent_m: number};
+  stats: {distance_km: number; ascent_m: number; descent_m?: number};
 }
 
 export interface PrimaryMiniStorage {

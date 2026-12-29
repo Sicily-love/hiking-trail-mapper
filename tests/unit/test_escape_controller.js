@@ -182,7 +182,7 @@ T('direct runtime retains escape effects but delegates business state and writes
   const runtime = read('src/app/runtime/studio.ts');
   const owner = read('src/features/escape/runtime-owner.ts');
   const controllerSource = read('src/features/escape/controller.ts');
-  const source = [owner, read('src/ui/sidebar/runtime-owner.ts')].join('\n');
+  const source = [owner, read('src/ui/sidebar/itinerary-owner.ts')].join('\n');
   const directBusinessWrite = /addEscapeState\.(?:active|trailId|referenceTrailId|ptA|ptB|_pending)\s*(?:=|\+\+)/;
   assert.match(runtime, /createEscapeRuntime\(/);
   assert.match(owner, /createEscapeController\(context/);

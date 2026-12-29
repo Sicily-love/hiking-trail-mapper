@@ -27,7 +27,12 @@ export function openIndexedDbDatabase(
         if(!request.result.objectStoreNames.contains(storeName)) request.result.createObjectStore(storeName);
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onblocked = () => reject(new Error('Database upgrade is blocked by another tab'));
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
   });
 }
 

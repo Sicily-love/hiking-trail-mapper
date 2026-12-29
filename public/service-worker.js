@@ -1,5 +1,6 @@
 const CACHE_PREFIX = 'outdoor-route-studio-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const BUILD_ID = 'v3';
+const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icons/app-icon.svg'];
 
 self.addEventListener('install', event => {
@@ -23,7 +24,9 @@ async function networkFirstNavigation(request) {
     if(response.ok) await cache.put(request, response.clone());
     return response;
   } catch {
-    return (await cache.match(request)) || (await cache.match('./index.html')) || Response.error();
+    const pathname = new URL(request.url).pathname;
+    const cachedPage = pathname.endsWith('/map-preview.html') ? './map-preview.html' : './index.html';
+    return (await cache.match(request)) || (await cache.match(cachedPage)) || Response.error();
   }
 }
 
@@ -36,7 +39,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(networkFirstNavigation(request));
     return;
   }
-  if(url.pathname.endsWith('/manifest.webmanifest') || url.pathname.includes('/icons/')) {
+  if(url.pathname.endsWith('/manifest.webmanifest') || url.pathname.includes('/icons/') || url.pathname.includes('/assets/')) {
     event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
   }
 });

@@ -61,7 +61,11 @@ test('runtime has no fragment slots or dynamic script execution', () => {
 });
 
 test('browser capabilities have one explicit module owner', () => {
-  const sidebar = read('src/ui/sidebar/runtime-owner.ts');
+  const sidebar = [
+    read('src/ui/sidebar/runtime-owner.ts'),
+    read('src/ui/sidebar/trail-library-owner.ts'),
+    read('src/ui/sidebar/itinerary-owner.ts'),
+  ].join('\n');
   const importer = read('src/ui/import/runtime-owner.ts');
   const localization = read('src/features/localization/runtime-owner.ts');
   const waypoint = read('src/features/waypoint/runtime-owner.ts');

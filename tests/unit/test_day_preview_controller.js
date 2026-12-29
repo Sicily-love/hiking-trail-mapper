@@ -82,7 +82,10 @@ T('rejects invalid days, non-primary trails, and stale plans', () => {
 });
 
 T('direct runtime delegates Day selection state and uses core range helpers', () => {
-  const source = read('src/ui/sidebar/runtime-owner.ts');
+  const source = [
+    read('src/ui/sidebar/runtime-owner.ts'),
+    read('src/ui/sidebar/itinerary-owner.ts'),
+  ].join('\n');
   const directBusinessWrite = /dayPreviewState\.(?:active|trailId|day|iStart|iEnd)\s*(?:=(?!=)|\+\+)/;
   assert.match(source, /createDayPreviewController\(runtimeContext\)/);
   assert.match(source, /const dayPreviewState(?::any)? = dayPreviewController\.state/);

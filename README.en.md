@@ -6,7 +6,7 @@
 
 [中文](README.md) · [Open online](https://sicily-love.github.io/hiking-trail-mapper/) · [Features](docs/FEATURES.en.md)
 
-![version](https://img.shields.io/badge/version-v3.1.1-blue)
+![version](https://img.shields.io/badge/version-v3.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -78,9 +78,13 @@ Common commands:
 
 | Command | Purpose |
 |---|---|
-| `npm run typecheck` | Check TypeScript types |
+| `npm test` | Run lightweight tests selected for the current changes |
+| `npm run typecheck` | Check TypeScript and Svelte |
 | `npm run test:unit` | Run Node unit tests |
 | `npm run build` | Generate `dist/`, the root standalone HTML, and release metadata |
+| `npm run build:web` | Generate the hosted PWA with hashed assets in `dist-web/` |
+| `npm run build:preview` | Build the standalone MapLibre/Leaflet preview |
+| `npm run api:dev` | Start the optional local Fastify geographic API |
 | `npm run test:full` | Run the complete release test suite |
 | `npm run release:prepare` | Synchronize release files, run the full suite, and rebuild `dist/` |
 
@@ -88,7 +92,7 @@ The full suite covers real-Chrome behavior, large-project performance, PWA offli
 
 ## Code structure
 
-`src/` contains the application source. Root `index.html` only loads the Vite entry point. `hiking-trail-mapper.html` and `dist/` are generated and should not be edited directly.
+`src/` contains the application source. Root `index.html` only loads the Vite entry point. `hiking-trail-mapper.html`, `dist/`, and `dist-web/` are generated. GitHub Pages deploys the hosted PWA from `dist-web/`.
 
 ```text
 src/
@@ -96,7 +100,7 @@ src/
 ├── core/       DOM-free calculations and data models
 ├── features/   Measure, segment, waypoint, itinerary, and escape features
 ├── adapters/   Leaflet, IndexedDB, file, weather, and browser interfaces
-├── ui/         Layout, sidebar, panels, and dialogs
+├── ui/         Svelte components, sidebar, panels, and dialogs
 └── styles/     Component, layout, and theme styles
 ```
 
@@ -112,7 +116,7 @@ See [Architecture](docs/ARCHITECTURE.en.md) for module ownership and the boot se
 
 ## Version
 
-- Current version: v3.1.1
+- Current version: v3.2.0
 - Release history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License

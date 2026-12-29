@@ -541,9 +541,9 @@ try:
           // 用 openDB 内部的复用连接读，避免多次 open 竞争
           const db = await openDB();
           const val = await new Promise((resolve, reject) => {
-            const tx = db.transaction('trails', 'readonly');
-            const req = tx.objectStore('trails').get('main');
-            req.onsuccess = () => resolve(req.result);
+            const tx = db.transaction('project', 'readonly');
+            const req = tx.objectStore('project').get('main');
+            req.onsuccess = () => resolve(req.result?.snapshot);
             req.onerror = () => reject(req.error);
           });
           return {ok: !!val, hasField: val && 'activeGroup' in val, value: val && val.activeGroup};

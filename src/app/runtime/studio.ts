@@ -1,3 +1,9 @@
+import {createGeoApiClient, resolveGeoApiBase} from '../../adapters/geo-api.ts';
+import {mountKmlImportRow} from '../../ui/import/component-views.ts';
+import {createRuntimeInfoDialogs} from './info-dialogs.ts';
+import {createKmlComputeClient} from '../../workers/kml-client.ts';
+import {createSidebarComponentViews} from '../../ui/sidebar/component-views.ts';
+import {createWaterwaysRuntime} from '../../features/waterways/runtime-owner.ts';
 import * as HTM_CORE from '../../core/index.ts';
 import * as HTM_APP from '../index.ts';
 import { STUDIO_VERSION } from '../version.ts';
@@ -31,6 +37,7 @@ import { createRuntimeInteractionOwner } from './interaction-owner.ts';
 import { createRuntimeRenderOwner } from './render-owner.ts';
 import { createRuntimeCommandOwner } from './command-owner.ts';
 import { createRuntimeLifecycle } from './lifecycle.ts';
+import { createStudioTestInspector } from './test-inspector-owner.ts';
 import { createRuntimeStorageOwner } from '../../features/storage/runtime-owner.ts';
 import type {RuntimeTrail, StudioBrowserWindow} from './types.ts';
 
@@ -151,55 +158,8 @@ export function startStudioRuntime(
   const setLang = localizationRuntime.setLanguage;
   const applyI18n = localizationRuntime.apply;
 
-  /* ============ Changelog ============ */
-
-  function showChangelog() {
-    return studioDialogs.content(HTM_APP.buildChangelogDialogModel(
-      getCurrentLang(),
-      t('changelog.title'),
-      t('changelog.close'),
-    ));
-  }
-  async function showStorageInfo() {
-    const storageApi = navigator.storage;
-    let snapshot:any = {
-      trailCount:projectSelectors.trails().length,
-      estimateSupported:Boolean(storageApi && storageApi.estimate),
-      persistSupported:Boolean(storageApi && storageApi.persist),
-      persisted:false,
-    };
-    try {
-      if(storageApi && storageApi.estimate) {
-        const estimate = await storageApi.estimate();
-        snapshot = {...snapshot, usedBytes:estimate.usage || 0, quotaBytes:estimate.quota || 0};
-      }
-      if(storageApi && storageApi.persisted) snapshot.persisted = await storageApi.persisted();
-    } catch(error) {
-      snapshot = {...snapshot, error:error instanceof Error ? error.message : String(error)};
-    }
-
-    const action = await studioDialogs.content(HTM_APP.buildStorageDialogModel(getCurrentLang(), snapshot));
-    if(action !== 'persist' || !storageApi || !storageApi.persist) return;
-    try {
-      const persisted = await storageApi.persist();
-      if(persisted) {
-        showToast(t('storage.persisted'));
-        return showStorageInfo();
-      }
-      await studioDialogs.info({
-        title:getCurrentLang() === 'zh' ? '无法持久化存储' : 'Persistent storage unavailable',
-        message:getCurrentLang() === 'zh'
-          ? '请求被拒绝。部分浏览器需要先将站点加入书签或提高访问频率。'
-          : 'The request was denied. Some browsers require bookmarking or repeated site use first.',
-      });
-    } catch(error) {
-      await studioDialogs.info({
-        title:getCurrentLang() === 'zh' ? '存储请求失败' : 'Storage request failed',
-        message:error instanceof Error ? error.message : String(error),
-        danger:true,
-      });
-    }
-  }
+  const {showChangelog, showStorageInfo} = createRuntimeInfoDialogs({studioDialogs, getCurrentLang, t,
+    trailCount:() => projectSelectors.trailCount(), storageManager:() => window.navigator.storage, showToast});
   /* ============ State ============ */
   const appStateStore = HTM_APP.createAppStateStore(initialProject);
   const selectors = HTM_APP.createAppStateSelectors<RuntimeTrail>(() => appStateStore.snapshot());
@@ -419,7 +379,28 @@ export function startStudioRuntime(
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {attribution:'© Esri', maxZoom:18}),
   };
   let currentBase = baseLayers.sat.addTo(map);
-  const campWeatherClient = HTM_APP.createCampWeatherClient({
+  const geoApiBase = resolveGeoApiBase(window.location, import.meta.env.VITE_GEO_API_BASE);
+  const geoApi = geoApiBase ? createGeoApiClient(geoApiBase, (input, init) => window.fetch(input, init)) : null;
+  runtimeLifecycle.add(createWaterwaysRuntime(document, L, map, {
+    provider:geoApi?.waterwayProvider,
+    serviceCheck:geoApi?.capabilities,
+    subscribeGroupChange:listener => {
+      let pending = false;
+      const notify = () => {
+        if(pending) return;
+        pending = true;
+        queueMicrotask(() => { pending = false; listener(); });
+      };
+      const stopProject = projectStore.subscribe(notify);
+      const stopState = appStateStore.subscribe(event => {
+        if(event.command.type === 'group.set-active' || event.command.type === 'workspace.restore' || event.command.type === 'workspace.clear') notify();
+      });
+      return () => { stopProject(); stopState(); };
+    },
+    activeGroupName:selectors.activeGroup,
+    activeGroupTracks:() => selectors.trailsInActiveGroup(projectSelectors.trails()).flatMap(trail => splitTrackByBreaks(trail.track, trail.track_breaks)),
+  }));
+  const campWeatherClient = geoApi?.weatherClient ?? HTM_APP.createCampWeatherClient({
     fetcher:(input, init) => window.fetch(input, init),
   });
   const mountCampWeather = (
@@ -490,13 +471,12 @@ export function startStudioRuntime(
   function renderTracksNow() { mapRuntime.renderTracks(); }
   function renderWaypointsNow() { mapRuntime.renderWaypoints(); }
 
-  function showHelp() {
-    return studioDialogs.content(HTM_APP.buildHelpDialogModel(
-      getCurrentLang(),
-      APP_VERSION,
-      t('help.title'),
-      t('changelog.close'),
-    ));
+  async function showHelp() {
+    const model=HTM_APP.buildHelpDialogModel(getCurrentLang(), APP_VERSION, t('help.title'), t('changelog.close'));
+    const hosted=window.location.protocol==='http:' || window.location.protocol==='https:';
+    if(hosted) model.actions=[{id:'map-preview',label:getCurrentLang()==='en'?'Map engine preview':'地图引擎验证'}];
+    const action=await studioDialogs.content(model);
+    if(action==='map-preview') window.open(new URL('./map-preview.html', window.location.href).href,'_blank','noopener');
   }
   const formatTrackPointCoordinates = HTM_APP.formatTrackPointCoordinates;
   const escapeUiText = escapeHtmlText;
@@ -525,16 +505,22 @@ export function startStudioRuntime(
     if(!kmlProjectBuilder) throw new Error('KML project builder is not initialized');
     return kmlProjectBuilder;
   };
+  const kmlComputeClient = createKmlComputeClient();
+  runtimeLifecycle.add(kmlComputeClient.dispose);
   const importRuntime = HTM_APP.createImportRuntime({
-    document, HTM_APP, fflate, runtimeContext, trailContentHash, applyChange,
+    mountRow:mountKmlImportRow, document, HTM_APP, fflate, runtimeContext, trailContentHash, applyChange,
     resetView:(options: any) => workspaceController?.resetView(options),
     selectors, projectActions, projectSelectors,
     buildEscapeRoutes:(waypoints: any[], points: any[], otherTrails: any[]) =>
       requireKmlProjectBuilder().buildEscapeRoutes(waypoints, points, otherTrails),
-    parseAndProcessKml:(xmlText: string, filename?: string) =>
-      requireKmlProjectBuilder().parseAndProcessKml(xmlText, filename),
+    parseAndProcessKml:async (xmlText: string) => {
+      const builder = requireKmlProjectBuilder();
+      const model = builder.parseKml(xmlText);
+      return builder.buildComputedProject(model, await kmlComputeClient.compute(model));
+    },
     escapeUiText, t, studioDialogs, getCurrentLang,
   });
+  runtimeLifecycle.add(importRuntime.dispose);
   const {
     addBtn, addModal, addCancel, addStatus, kmlDrop, kmlFile, kmlList,
     projectRestoreBtn, projectFile, PALETTE_LOCAL, fileArchiveAdapter,
@@ -660,13 +646,23 @@ export function startStudioRuntime(
   const storageController = createRuntimeStorageOwner<RuntimeTrail>({
     context:runtimeContext,
     indexedDB:window.indexedDB,
+    onStatus:status => {
+      const indicator = document.querySelector<HTMLElement>('.sidebar-status');
+      if(!indicator) return;
+      const labels = {idle:['就绪','Ready'],dirty:['等待保存','Pending save'],saving:['正在保存','Saving'],saved:['已保存','Saved'],failed:['保存失败','Save failed']};
+      indicator.dataset.saveStatus = status;
+      indicator.title = labels[status][getCurrentLang() === 'zh' ? 0 : 1];
+      indicator.setAttribute('aria-label', indicator.title);
+      indicator.removeAttribute('aria-hidden');
+      indicator.setAttribute('role','status');
+    },
     activeGroup:selectors.activeGroup,
     autoGenerateEscape:selectors.autoGenerateEscape,
     computeSegmentedMetrics:(track, breaks) => computeSegmentedTrackMetrics(track, breaks, 10),
     computeDescent:elevations => accumulatorDescent(elevations, 10),
     buildEscapeRoutes:(waypoints, points, others) =>
       requireKmlProjectBuilder().buildEscapeRoutes(waypoints, points, others),
-    replaceTrails:trails => projectActions.replaceTrails(trails, 'storage.restore'),
+    replaceTrails:(trails, metadata) => projectActions.replaceProject({title:metadata?.title ?? projectSelectors.title(), trails, calc_method:metadata?.calc_method ?? {}}, 'storage.restore'),
     restoreWorkspace:stateActions.restoreWorkspace,
     notify:(message, type, durationMs) => showToast(message, type, durationMs),
     warn:(message, error) => console.warn(message, error),
@@ -1034,6 +1030,7 @@ export function startStudioRuntime(
     workspaceController.fitBounds(bounds, options, meta);
 
   const sidebarRuntime = HTM_APP.createSidebarRuntime({
+    views:createSidebarComponentViews(),
     document, window, DAY_ITINERARY_WAYPOINT_TAGS, HTM_APP, HTM_CORE, L,
     STUDIO_COMMANDS, TAG_RULES_JS, applyChange, baseLayers,
     beginRuntimeInteraction, cancelRuntimeInteraction, clearEscape, commandRegistry,
@@ -1056,8 +1053,8 @@ export function startStudioRuntime(
     applyPrimaryMiniPosition, schedulePrimaryMiniPositionApply, savePrimaryMiniPosition,
     bindPrimaryMiniDrag, buildPrimaryMini, floatingPanelController,
     initFloatingPanelPositions, updateModeTagTitle, buildTrailThumbnail,
-    renderGroupTabs, renderBatchToolbar, moveBatchToGroup, trailCardHeaderHtml,
-    trailCardExpandedHtml, isDetailButtonTarget, handleTrailCardClick,
+    renderGroupTabs, renderBatchToolbar, moveBatchToGroup,
+    isDetailButtonTarget, handleTrailCardClick,
     editTrailSource, editTrailName, editTrailId, confirmDeleteTrail,
     handleTrailDetailClick, handleTrailGroupChange, renderTrailCard, buildTrailList,
     buildFilterGrid, dayPreviewController, dayPreviewState, clearDaySegmentPreview,
@@ -1236,6 +1233,15 @@ export function startStudioRuntime(
   runtimeLifecycle.add(() => toastController.dispose());
 
   const bootPromise = _boot();
+  void bootPromise.then(() => {
+    if(runtimeLifecycle.disposed) return;
+    runtimeLifecycle.add(projectStore.subscribe(event => {
+      if(event.reason !== 'storage.restore' && event.reason !== 'storage.migrate') storageController.scheduleSave();
+    }));
+    runtimeLifecycle.add(appStateStore.subscribe(event => {
+      if(['group.set-active','group.set-primary','primary-trail.set','active-trail.set','active-trails.replace','mode.set','visible-tag.set','visible-tags.replace','waypoint-tag.set','display.set'].includes(event.command.type)) storageController.scheduleSave();
+    }));
+  });
   if(studioTestMode) window.__HTM_BOOT_READY__ = bootPromise as Promise<StudioBootResult>;
 
   initFloatingPanelPositions();
@@ -1250,7 +1256,7 @@ export function startStudioRuntime(
 
 
   if(studioTestMode) {
-    const readonlyProjectView = HTM_APP.createReadonlyRuntimeView(projectSelectors.snapshot());
+    const readonlyProjectView = projectStore.readonlySnapshot();
     const readonlyStateView = HTM_APP.createReadonlyRuntimeView(selectors.snapshot());
     const testDriver = Object.freeze({
       replaceProject:(project: any) => projectActions.replaceProject(project, 'test.fixture'),
@@ -1264,7 +1270,7 @@ export function startStudioRuntime(
         return trail ? markTrailRevision(trail) : null;
       },
     });
-    window.__HTM_RUNTIME_INSPECTOR__ = HTM_APP.createReadonlyRuntimeInspector({
+    window.__HTM_RUNTIME_INSPECTOR__ = createStudioTestInspector(HTM_APP.createReadonlyRuntimeInspector, {
       "APP_VERSION":() => APP_VERSION, "DATA":() => readonlyProjectView, "HTM_APP":() => HTM_APP,
       "HTM_CORE":() => HTM_CORE, "L":() => L, "_doSave":() => _doSave,
       "_elevBarData":() => elevationRuntime?.data || null, "addEscapeCommit":() => addEscapeCommit, "addEscapeEnter":() => addEscapeEnter,
@@ -1289,7 +1295,7 @@ export function startStudioRuntime(
       "handleTrailDetailClick":() => handleTrailDetailClick, "handleTrailGroupChange":() => handleTrailGroupChange, "haversine":() => haversine,
       "hideMeasureElevReadout":() => hideMeasureElevReadout, "hideTooltip":() => hideTooltip, "importSingleKml":() => importSingleKml,
       "initFloatingPanelPositions":() => initFloatingPanelPositions, "interactionManager":() => interactionManager, "isDetailButtonTarget":() => isDetailButtonTarget,
-      "isTrailActive":() => isTrailActive, "loadFromStorage":() => loadFromStorage, "map":() => map,
+      "kmlComputeWorkerRuns":() => kmlComputeClient.completedInWorker, "isTrailActive":() => isTrailActive, "loadFromStorage":() => loadFromStorage, "map":() => map,
       "markTrailRevision":() => markTrailRevision, "measureCompute":() => measureCompute, "measureController":() => measureController,
       "measureEnter":() => measureEnter, "measureExit":() => measureExit, "measureMarker":() => measureMarker,
       "measurePointFromHit":() => measurePointFromHit, "measureReverse":() => measureReverse, "measureState":() => measureState,
@@ -1311,8 +1317,8 @@ export function startStudioRuntime(
       "stitchState":() => stitchState, "stitchLayer":() => stitchLayer, "requestStitchExit":() => requestStitchExit,
       "switchGroup":() => switchGroup, "t":() => t,
       "toggleSidebar":() => toggleSidebar, "toggleTrailActive":() => toggleTrailActive, "toggleTrailBatch":() => toggleTrailBatch,
-      "toggleTrailExpanded":() => toggleTrailExpanded, "trackLayer":() => trackLayer, "trailCardExpandedHtml":() => trailCardExpandedHtml,
-      "trailCardHeaderHtml":() => trailCardHeaderHtml, "trailController":() => trailController, "updateElevBadges":() => updateElevBadges,
+      "toggleTrailExpanded":() => toggleTrailExpanded, "trackLayer":() => trackLayer,
+      "trailController":() => trailController, "updateElevBadges":() => updateElevBadges,
       "updateSegmentUI":() => updateSegmentUI, "waypointController":() => waypointController, "waypointIcon":() => waypointIcon,
       "waypointIconMarkup":() => waypointIconMarkup, "window":() => window, "wpMarkers":() => wpMarkers,
     });

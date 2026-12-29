@@ -30,7 +30,9 @@ T('desktop toolbar is one grouped command surface with stable controls', () => {
   assert.ok(css.includes('.toolbar-brand {'));
   assert.ok(css.includes('width:54px;'));
   assert.ok(css.includes('left:52px;'));
-  assert.strictEqual((html.match(/class="tb-btn"/g) || []).length, 13);
+  const {COMMAND_DEFINITIONS} = require('../../src/ui/layout/workbench.ts');
+  assert.strictEqual(Object.keys(COMMAND_DEFINITIONS).length, 14);
+  assert.ok(html.includes('class="tb-btn"'));
 });
 T('toolbar brand text is clipped within its own column', () => {
   assert.ok(css.includes('.toolbar-brand > span:last-child'));

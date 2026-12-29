@@ -1,9 +1,39 @@
+import type * as App from '../../app/index.ts';
+import type * as Core from '../../core/index.ts';
+import type {RuntimeTrail, LeafletNamespace} from '../../app/runtime/types.ts';
+import type {RuntimeContext} from '../../app/runtime/context.ts';
+import type {RuntimeInteractionOwner} from '../../app/runtime/interaction-owner.ts';
+import type {TrackSnapService} from '../map/track-snap.ts';
+import type {FileImportController} from '../files/import-controller.ts';
+
 export interface StitchRuntimeDependencies {
   document: Document;
   window: Window;
-  leaflet: any;
-  map: any;
-  [name: string]: any;
+  leaflet: LeafletNamespace;
+  map: ReturnType<LeafletNamespace['map']>;
+  haversine: typeof Core.haversine;
+  splitTrackByBreaks: typeof Core.splitTrackByBreaks;
+  buildTrackLatLngSegments: typeof Core.buildTrackLatLngSegments;
+  escapeUiText(value:unknown):string;
+  createPrimaryTrackDragSnapper: TrackSnapService<RuntimeTrail>['createDragSnapper'];
+  scheduleRuntimeInteractionFrame: RuntimeInteractionOwner<RuntimeTrail>['scheduleFrame'];
+  dispatchRuntimeInteraction: RuntimeInteractionOwner<RuntimeTrail>['dispatch'];
+  commandRegistry: App.CommandRegistry<void>;
+  studioDialogs: App.DialogController;
+  interactionManager: RuntimeContext<RuntimeTrail>['interactions'];
+  selectors: App.AppStateSelectors<RuntimeTrail>;
+  projectSelectors: App.ProjectSelectors<RuntimeTrail>;
+  beginRuntimeInteraction: RuntimeInteractionOwner<RuntimeTrail>['begin'];
+  setRuntimeInteractionPhase: RuntimeInteractionOwner<RuntimeTrail>['setPhase'];
+  fitWorkspaceBounds: App.WorkspaceController['fitBounds'];
+  stitchTrails: typeof Core.stitchTrails;
+  generateNextTrailId():string;
+  recordProjectEdit<T>(zh:string,en:string,operation:()=>T):T;
+  fileImportController: FileImportController<RuntimeTrail>;
+  showToast(message:string,type?:'info'|'error'):void;
+  requestSegmentExit(reason?:string):Promise<boolean>;
+  trailGroup(trail:RuntimeTrail):string;
+  getCurrentLang():'zh'|'en';
 }
 
 export interface StitchRuntime {
@@ -381,7 +411,7 @@ export function createStitchRuntime(dependencies: StitchRuntimeDependencies): St
     });
     const gapCount = trail.track_breaks.length;
     interactionManager.cancel('stitch-committed');
-    const result = recordProjectEdit('生成拼接轨迹', 'Create stitched trail', () => fileImportController.addTrail(trail));
+    const result = recordProjectEdit('生成拼接轨迹', 'Create stitched trail', () => fileImportController.addTrail({...trail, group:trail.group || '默认', waypoints:trail.waypoints as RuntimeTrail['waypoints']}));
     if(result.status !== 'added') { showToast(isZh() ? '生成结果与已有轨迹重复' : 'The stitched result duplicates an existing trail', 'info'); return false; }
     fileImportController.finalizeImport(1);
     showToast(isZh() ? `已生成「${trail.name}」· ${trail.stats.distance_km.toFixed(1)} km · ${gapCount} 个断点` : `Created “${trail.name}” · ${trail.stats.distance_km.toFixed(1)} km · ${gapCount} gaps`);
@@ -395,7 +425,7 @@ export function createStitchRuntime(dependencies: StitchRuntimeDependencies): St
       await studioDialogs.info({title:isZh() ? '无法拼接轨迹' : 'Cannot stitch trails', message:isZh() ? '至少需要两条已有轨迹。' : 'At least two existing trails are required.'});
       return false;
     }
-    const requested = await studioDialogs.openCustom({
+    const requested = await studioDialogs.openCustom<{trailIds:string[]}>({
       title:isZh() ? '选择拼接来源' : 'Choose source trails',
       message:isZh() ? '从 0 开始选择两条或更多路线，下一步将在地图中调整每段范围、方向和顺序。' : 'Start with no selection, choose two or more trails, then edit ranges, directions, and order on the map.',
       size:'wide',
@@ -415,7 +445,7 @@ export function createStitchRuntime(dependencies: StitchRuntimeDependencies): St
         context.form.addEventListener('submit', (event: Event) => {
           event.preventDefault();
           const ids = [...list.querySelectorAll<HTMLInputElement>('.stitch-trail-check:checked')]
-            .map(input => input.closest<HTMLElement>('.stitch-trail-row')?.dataset.trailId).filter(Boolean);
+            .map(input => input.closest<HTMLElement>('.stitch-trail-row')?.dataset.trailId).filter((id): id is string => !!id);
           if(ids.length < 2) { error.textContent = isZh() ? '请至少选择两条轨迹。' : 'Select at least two trails.'; return; }
           context.close({trailIds:ids});
         });

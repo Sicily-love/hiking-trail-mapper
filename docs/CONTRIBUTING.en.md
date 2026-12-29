@@ -84,11 +84,14 @@ The test inspector may only be created through `?studio-test=1` and must remain 
 Run the smallest risk-matched checks first, then the full release chain:
 
 ```bash
+npm test
 npm run test:unit
 npm run typecheck
 ./tests/run_full_test_suite.sh
 npm run test:visual:capture
 ```
+
+Start normal changes with `npm test`; it selects related suites from the working-tree files. Escalate to all unit tests for cross-module logic, add visual checks when layout actually changes, and reserve the full chain for releases or high-risk workflow changes. In the change summary, list the level actually run and any higher-level checks not run.
 
 | Change | Minimum added coverage |
 |--------|------------------------|

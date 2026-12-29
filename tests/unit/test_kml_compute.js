@@ -1,0 +1,10 @@
+const assert = require('node:assert/strict');
+const {buildKmlParseModel} = require('../../src/core/kml.ts');
+const {computeKmlProject, processKmlTrack} = require('../../src/features/files/kml-compute.ts');
+const model = buildKmlParseModel({title:'Two sections', lineStringCoordinateTexts:['99,29,1000 99.001,29.001,1100','100,30,2300 100.001,30.001,2400']});
+const result = computeKmlProject(model);
+assert.deepEqual(result.track_breaks,[2]);
+assert.equal(result.track[2][3], result.track[1][3]);
+assert.deepEqual(result.track,processKmlTrack(model.trackPoints,model.trackBreaks));
+assert.equal(computeKmlProject(buildKmlParseModel({})), null);
+console.log('KML worker computation preserves the shared algorithm and segment breaks');

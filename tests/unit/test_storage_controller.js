@@ -123,7 +123,7 @@ function createContext(trails = [{id:'a', group:'A'}]) {
     assert.match(source, /createRuntimeStorageOwner<RuntimeTrail>/);
     assert.match(runtimeOwner, /createStorageController\(dependencies\.context/);
     assert.match(runtimeOwner, /controller\.load\(dependencies\.activeGroup\(\)\)/);
-    assert.match(runtimeOwner, /dependencies\.replaceTrails\(trails\)/);
+    assert.match(runtimeOwner, /dependencies\.replaceTrails\(trails,/);
     assert.doesNotMatch(source, /indexedDB\.open\(/);
     assert.doesNotMatch(source, /restoredTrails\.forEach/);
     assert.doesNotMatch(source, /let _dbPromise/);

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const FFLATE_UMD_HEADER = "!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}";
 
@@ -6,7 +7,7 @@ export default defineConfig({
   root: '.',
   base: './',
   publicDir: 'public',
-  plugins: [{
+  plugins: [svelte(), {
     name: 'vendored-browser-globals',
     enforce: 'pre',
     transform(code, id) {

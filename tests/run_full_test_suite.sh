@@ -111,6 +111,29 @@ echo "$PWA_OUTPUT" | grep -q "结果: 2/2 passed" || {
 }
 ok "  PWA 在线安装与离线重开通过"
 
+# Validate the hosted edition, including its generated asset precache.
+npm run build:web > "$TMP_CHECK_DIR/web-build.log" 2>&1 || { cat "$TMP_CHECK_DIR/web-build.log"; fail "Web 版构建失败"; }
+WEB_PWA_OUTPUT=$(HTM_PWA_DIST="$ROOT/dist-web" run_python_with_websocket "$ROOT/tests/browser/test_pwa_offline.py") || {
+  echo "$WEB_PWA_OUTPUT"; fail "Web/PWA 离线启动测试失败"
+}
+echo "$WEB_PWA_OUTPUT" | grep -q "结果: 2/2 passed" || { echo "$WEB_PWA_OUTPUT"; fail "Web/PWA 离线启动测试缺少结果汇总"; }
+ok "  Web/PWA 分块资源离线重开通过"
+GEO_API_OUTPUT=$(HTM_PWA_DIST="$ROOT/dist-web" run_python_with_websocket "$ROOT/tests/browser/test_geo_api_browser.py") || { echo "$GEO_API_OUTPUT"; fail "可选地理服务浏览器联调失败"; }
+GEO_API_RESULT=$(echo "$GEO_API_OUTPUT" | grep -E "^结果: [0-9]+/[0-9]+ passed" | tail -1 || true)
+[ -n "$GEO_API_RESULT" ] || { echo "$GEO_API_OUTPUT"; fail "地理服务联调缺少结果汇总"; }
+ok "  Fastify 地理服务浏览器联调通过（${GEO_API_RESULT}）"
+
+
+PREVIEW_OUTPUT=$(HTM_MAP_PREVIEW_HTML="$ROOT/dist-web/map-preview.html" run_python_with_websocket "$ROOT/tests/browser/test_map_preview.py") || {
+  echo "$PREVIEW_OUTPUT"
+  PREVIEW_OUTPUT=$(HTM_MAP_PREVIEW_HTML="$ROOT/dist-web/map-preview.html" HTM_PREVIEW_SWIFTSHADER=1 run_python_with_websocket "$ROOT/tests/browser/test_map_preview.py") || { echo "$PREVIEW_OUTPUT"; fail "地图引擎原型浏览器检查失败"; }
+}
+PREVIEW_RESULT=$(echo "$PREVIEW_OUTPUT" | grep -E "^结果: [0-9]+/[0-9]+ passed" | tail -1 || true)
+[ -n "$PREVIEW_RESULT" ] || { echo "$PREVIEW_OUTPUT"; fail "地图引擎原型缺少结果汇总"; }
+ok "  MapLibre/Leaflet 地图原型通过（${PREVIEW_RESULT}）"
+echo "$PREVIEW_OUTPUT" | grep -E '^\{"gpu"' || true
+
+
 # Phase 6: end-to-end suite against the same temporary artifact.
 skip "Phase 6 · 端到端测试"
 run_python_with_websocket tests/e2e/test_end_to_end.py > "$TMP_CHECK_DIR/e2e.log" 2>&1 || {

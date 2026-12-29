@@ -1,6 +1,28 @@
+import type {mountKmlImportRow} from './component-views.ts';
+import type * as App from '../../app/index.ts';
+import type {RuntimeContext} from '../../app/runtime/context.ts';
+import type {RuntimeTrail} from '../../app/runtime/types.ts';
+import type {FflateCodec} from '../../adapters/file.ts';
+import type {createKmlProjectBuilder} from '../../features/files/kml-project-builder.ts';
+
 export interface ImportRuntimeDependencies {
   document: Document;
-  [name: string]: any;
+  mountRow: typeof mountKmlImportRow;
+  HTM_APP: typeof App;
+  fflate: FflateCodec;
+  runtimeContext: RuntimeContext<RuntimeTrail>;
+  trailContentHash(trail:RuntimeTrail): string;
+  applyChange(options?:{fit?:boolean}): void;
+  resetView(options?:{fit?:boolean}): Promise<boolean> | undefined;
+  selectors: App.AppStateSelectors<RuntimeTrail>;
+  projectActions: App.ProjectActions<RuntimeTrail>;
+  projectSelectors: App.ProjectSelectors<RuntimeTrail>;
+  buildEscapeRoutes: ReturnType<typeof createKmlProjectBuilder>['buildEscapeRoutes'];
+  parseAndProcessKml(xmlText:string, filename?:string): RuntimeTrail | null | Promise<RuntimeTrail | null>;
+  escapeUiText(value:unknown): string;
+  t(key:string): string;
+  studioDialogs:App.DialogController;
+  getCurrentLang(): 'zh'|'en';
 }
 
 /** Owns KML/ZIP import DOM and delegates all project writes to FileImportController. */
@@ -20,11 +42,17 @@ export function createImportRuntime(dependencies: ImportRuntimeDependencies) {
   const projectRestoreBtn = document.getElementById('project-restore-btn');
   const projectFile = document.getElementById('project-file');
 
+  const importRows: (() => void)[] = [];
+  const clearImportRows = () => {
+    for(const dispose of importRows.splice(0)) dispose();
+    kmlList?.replaceChildren();
+  };
+
   function _closeAddModal() {
     addModal.classList.remove('open');
     // 清除上次的解析记录
     setTimeout(() => {
-      if(kmlList) kmlList.innerHTML = '';
+      clearImportRows();
       if(addStatus) addStatus.textContent = '';
       if(kmlFile) kmlFile.value = '';
       if(projectFile) projectFile.value = '';
@@ -48,13 +76,13 @@ export function createImportRuntime(dependencies: ImportRuntimeDependencies) {
 
   function handleFileImportEvent(event: any) {
     if(event.type === 'archive.expanded') {
-      kmlList.innerHTML += `<div style="color:#5cb85c;font-size:11px">📦 ${event.archiveName} → 提取 ${event.count} 个 KML</div>`;
+      kmlList.insertAdjacentHTML('beforeend', `<div style="color:#5cb85c;font-size:11px">📦 ${escapeUiText(event.archiveName)} → 提取 ${event.count} 个 KML</div>`);
     } else if(event.type === 'archive.empty') {
-      kmlList.innerHTML += `<div style="color:#ff8888">❌ ${event.archiveName}：压缩包内未找到 .kml 文件</div>`;
+      kmlList.insertAdjacentHTML('beforeend', `<div style="color:#ff8888">❌ ${escapeUiText(event.archiveName)}：压缩包内未找到 .kml 文件</div>`);
     } else if(event.type === 'archive.failed') {
       console.error('[expandZipFiles] 解压 zip 失败:', event.archiveName, event.error);
       const detail = event.error && event.error.message ? event.error.message : String(event.error);
-      kmlList.innerHTML += `<div style="color:#ff8888">❌ ${event.archiveName}：解压失败（${detail}）</div>`;
+      kmlList.insertAdjacentHTML('beforeend', `<div style="color:#ff8888">❌ ${escapeUiText(event.archiveName)}：解压失败（${escapeUiText(detail)}）</div>`);
     }
   }
 
@@ -111,23 +139,11 @@ export function createImportRuntime(dependencies: ImportRuntimeDependencies) {
   /**
    * 渲染一条 KML 导入的 UI 行（含 ID / source 可编辑输入框）
    */
-  function renderKmlImportRow(displayLabel: any, trail: any) {
+  function renderKmlImportRow(displayLabel: string, trail: RuntimeTrail) {
     const row = document.createElement('div');
     row.style.cssText = 'border:1px solid var(--line);border-radius:5px;padding:8px;margin-top:6px;background:var(--bg-0)';
-    const trailId = escapeUiText(trail.id);
-    const trailSource = escapeUiText(trail.source || '');
-    row.innerHTML = `
-      <div style="color:#5cb85c;font-size:11px;margin-bottom:6px">✓ ${escapeUiText(displayLabel)} → <b>${escapeUiText(trail.name)}</b> (${trail.stats.distance_km}km, ↑${trail.stats.ascent_m}m, ${trail.waypoints.length} ${t('add.waypoints') || '标注点'})</div>
-      <div style="display:flex;gap:6px;align-items:center;font-size:11px">
-        <span style="color:var(--text-muted);min-width:30px">${t('trail.id')}:</span>
-        <input type="text" class="kml-row-id" data-tid="${trailId}" value="${trailId}" style="flex:1;background:var(--bg-2);border:1px solid var(--line);color:var(--text);padding:4px 6px;border-radius:3px;font-size:11px;font-family:monospace">
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;font-size:11px;margin-top:4px">
-        <span style="color:var(--text-muted);min-width:30px">🔗:</span>
-        <input type="text" class="kml-row-source" data-tid="${trailId}" value="${trailSource}" placeholder="${t('add.urlPlaceholder') || 'None'}" style="flex:1;background:var(--bg-2);border:1px solid var(--line);color:var(--text);padding:4px 6px;border-radius:3px;font-size:11px">
-      </div>
-    `;
     kmlList.appendChild(row);
+    importRows.push(dependencies.mountRow(row, {displayLabel, trail, t}));
     bindKmlImportRowEvents(row, trail);
   }
 
@@ -153,6 +169,7 @@ export function createImportRuntime(dependencies: ImportRuntimeDependencies) {
         idInput.value = cachedTid;
         return;
       }
+      if(result.status !== 'renamed') return;
       cachedTid = result.newId;
       srcInput.dataset.tid = result.newId;
       idInput.dataset.tid = result.newId;
@@ -178,7 +195,7 @@ export function createImportRuntime(dependencies: ImportRuntimeDependencies) {
 
     try {
       const text = await f.text();
-      const trail = parseAndProcessKml(text, f.name);
+      const trail = await parseAndProcessKml(text, f.name);
       if(!trail) {
         kmlList.insertAdjacentHTML('beforeend', `<div style="color:#ff8888">❌ ${escapeUiText(displayLabel)}：未找到轨迹点</div>`);
         return 'failed';
@@ -240,5 +257,6 @@ export function createImportRuntime(dependencies: ImportRuntimeDependencies) {
     fileImportController, _closeAddModal, handleFileImportEvent, expandZipFiles,
     ensureUniqueTrailId, findDuplicateTrail, renderKmlImportRow,
     bindKmlImportRowEvents, importSingleKml, postImportFinalize, handleFiles,
+    dispose:clearImportRows,
   });
 }

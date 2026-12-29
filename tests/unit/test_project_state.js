@@ -24,6 +24,8 @@ test('actions preserve the project and trail-array identities while emitting typ
   assert.strictEqual(selectors.snapshot(), project);
   assert.strictEqual(selectors.trails(), originalTrails);
   assert.strictEqual(selectors.title(), 'Restored');
+  assert.throws(() => selectors.readonlySnapshot().trails[0].name = 'Invalid', /read-only/);
+  assert.equal(project.trails[0].name,'C');
   assert.deepStrictEqual(selectors.trails().map(item => item.id), ['c']);
   assert.deepStrictEqual(events.map(event => event.type), [
     'trail.changed', 'trail.added', 'project.replaced',

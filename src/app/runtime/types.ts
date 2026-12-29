@@ -1,46 +1,4 @@
-export type RuntimeTrackPoint = [
-  lat: number,
-  lng: number,
-  elevation?: number,
-  distanceKm?: number,
-  ascentM?: number,
-  day?: number | null,
-  ...extra: unknown[],
-];
-
-export interface RuntimeWaypoint {
-  id: string | number;
-  lat: number;
-  lng: number;
-  tag?: string;
-  label?: string;
-  name?: string;
-  elev?: number;
-  km?: number;
-  gps_idx?: number;
-  [name: string]: unknown;
-}
-
-export interface RuntimeTrail {
-  id: string;
-  name: string;
-  group: string;
-  track: RuntimeTrackPoint[];
-  track_breaks: number[];
-  waypoints: RuntimeWaypoint[];
-  stats: {
-    distance_km: number;
-    ascent_m: number;
-    descent_m?: number;
-    max_elev: number;
-    min_elev?: number;
-    [name: string]: number | undefined;
-  };
-  color?: string;
-  days?: number;
-  reversed?: boolean;
-  [name: string]: unknown;
-}
+export type {RuntimeTrackPoint, Waypoint as RuntimeWaypoint, Trail as RuntimeTrail} from '../../core/project-model.ts';
 
 /** Leaflet and its optional plugins remain a browser adapter, not domain state. */
 export interface LeafletNamespace {

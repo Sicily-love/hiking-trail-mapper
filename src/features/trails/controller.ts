@@ -1,15 +1,7 @@
 import type { RuntimeContext } from '../../app/runtime/context.ts';
 import { computeSegmentedTrackMetrics, normalizeTrackBreaks } from '../../core/track-segments.ts';
 
-export type MutableTrailPoint = [
-  lat: number,
-  lng: number,
-  elevation?: number,
-  distanceKm?: number,
-  ascentM?: number,
-  dayId?: number | null,
-  ...extra: unknown[],
-];
+export type MutableTrailPoint = import('../../core/types.ts').TrackTuple;
 
 export interface MutableTrailWaypoint {
   lat?: number;

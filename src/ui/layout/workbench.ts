@@ -17,7 +17,7 @@ interface CommandDefinition extends ControlDefinition {
 }
 
 export const COMMAND_DEFINITIONS = {
-  'add-trail-btn': { icon: 'plus', label: 'Add trail', labelZh: '添加轨迹', commandId: STUDIO_COMMANDS.FILE_IMPORT },
+  'add-trail-btn': { icon: 'folder', label: 'Import', labelZh: '导入', commandId: STUDIO_COMMANDS.FILE_IMPORT },
   'reverse-btn': { icon: 'rotate', label: 'Reverse trail', labelZh: '反向轨迹', commandId: STUDIO_COMMANDS.TRAIL_REVERSE },
   'stitch-btn': { icon: 'combine', label: 'Stitch trails', labelZh: '拼接轨迹', commandId: STUDIO_COMMANDS.TRAIL_STITCH },
   'clear-btn': { icon: 'trash', label: 'Clear all', labelZh: '清空项目', commandId: STUDIO_COMMANDS.PROJECT_CLEAR },
@@ -228,30 +228,12 @@ function decorateHeading(
 }
 
 function buildAnalysisDock(document: Document, language: WorkbenchLanguage): HTMLElement {
-  const root = createElement(document, 'section', 'studio-bottom-dock');
-  const content = createElement(document, 'div', 'studio-bottom-content');
-  const pane = createElement(document, 'div', 'studio-bottom-pane');
-
-  root.classList.add('studio-bottom-dock--fixed');
+  const root = document.querySelector<HTMLElement>('.studio-bottom-dock')!;
+  const pane = document.getElementById('workbench-elevation-analysis')!;
   root.setAttribute('aria-label', language === 'zh' ? '海拔分析' : 'Elevation analysis');
-  pane.id = 'workbench-elevation-analysis';
-  pane.dataset.analysisPanel = 'elevation';
-  pane.setAttribute('role', 'region');
   pane.setAttribute('aria-label', language === 'zh' ? '海拔剖面' : 'Elevation profile');
-
-  const elevationPanel = document.getElementById('elev-bar');
-  if(elevationPanel) {
-    elevationPanel.classList.add('studio-docked-panel');
-    pane.appendChild(elevationPanel);
-  }
-  const measurePanel = document.getElementById('measure-panel');
-  if(measurePanel) {
-    measurePanel.classList.add('studio-elevation-measure-actions');
-    pane.appendChild(measurePanel);
-  }
-
-  content.appendChild(pane);
-  root.append(content);
+  document.getElementById('elev-bar')?.classList.add('studio-docked-panel');
+  document.getElementById('measure-panel')?.classList.add('studio-elevation-measure-actions');
   return root;
 }
 
@@ -260,7 +242,7 @@ function buildActivityRail(document: Document, language: WorkbenchLanguage): {
   modeButtons: Map<(typeof MAP_MODE_DEFINITIONS)[number]['mode'], HTMLButtonElement>;
   root: HTMLElement;
 } {
-  const root = createElement(document, 'nav', 'studio-activity-rail');
+  const root = document.querySelector<HTMLElement>('.studio-activity-rail')!;
   const buttons = new Map<WorkbenchActivityKey, HTMLButtonElement>();
   const modeButtons = new Map<(typeof MAP_MODE_DEFINITIONS)[number]['mode'], HTMLButtonElement>();
   root.setAttribute('aria-label', 'Workbench activity');
@@ -292,24 +274,13 @@ function buildActivityRail(document: Document, language: WorkbenchLanguage): {
       button.replaceChildren(createWorkbenchIcon(document, definition.icon, { size: 20 }), labelNode);
       modeButtons.set(definition.mode, button);
     }
-    root.appendChild(modeSwitcher);
   }
 
   for(const definition of ACTIVITY_DEFINITIONS) {
-    const button = createElement(document, 'button', 'studio-activity-button');
-    const label = createElement(document, 'span', 'studio-activity-label');
-    button.type = 'button';
-    button.id = `workbench-activity-${definition.key}`;
-    button.dataset.activity = definition.key;
+    const button = document.getElementById(`workbench-activity-${definition.key}`) as HTMLButtonElement | null;
+    if(!button) continue;
     button.dataset.commandId = definition.commandId;
-    const localized = localizedLabel(definition, language);
-    button.title = localized;
-    button.setAttribute('aria-controls', 'sidebar');
-    button.setAttribute('aria-pressed', 'false');
-    button.tabIndex = -1;
-    label.textContent = localized;
-    button.append(createWorkbenchIcon(document, definition.icon, { size: 21 }), label);
-    root.appendChild(button);
+    button.title = localizedLabel(definition, language);
     buttons.set(definition.key, button);
   }
 
@@ -378,47 +349,6 @@ function prepareElevationToggle(
   return {render, destroy:() => button.removeEventListener('click', onClick)};
 }
 
-function prepareBrand(
-  document: Document,
-  header: HTMLElement,
-  toolbar: HTMLElement,
-): { brand: HTMLElement; utilities: HTMLElement[] } | null {
-  const brand = header.querySelector<HTMLElement>('.brand');
-  const title = document.getElementById('app-title');
-  if(!brand || !title) return null;
-
-  const existingToolbarBrand = toolbar.querySelector<HTMLElement>('.toolbar-brand');
-  let context = document.getElementById('toolbar-context');
-  if(!context) {
-    context = createElement(document, 'small', 'studio-brand-context');
-    context.id = 'toolbar-context';
-    context.textContent = 'OUTDOOR ROUTE STUDIO';
-  }
-
-  const edition = createElement(document, 'span', 'studio-edition-badge');
-  edition.textContent = 'V3';
-  edition.setAttribute('aria-label', 'Workbench version 3');
-
-  if(existingToolbarBrand && existingToolbarBrand !== brand) existingToolbarBrand.remove();
-
-  const mark = createElement(document, 'span', 'brand-icon studio-brand-mark');
-  const copy = createElement(document, 'span', 'studio-brand-copy');
-  mark.appendChild(createWorkbenchIcon(document, 'mountain', { size: 21 }));
-  const titleRow = createElement(document, 'span', 'studio-brand-title-row');
-  titleRow.append(title, edition);
-  copy.append(titleRow, context);
-  brand.classList.add('toolbar-brand', 'studio-brand');
-  brand.replaceChildren(mark, copy);
-
-  const utilities = Array.from(header.children)
-    .filter(child => child !== brand && child !== toolbar) as HTMLElement[];
-  for(const utility of utilities) {
-    utility.classList.add('studio-legacy-utility');
-    utility.hidden = true;
-  }
-  return { brand, utilities };
-}
-
 function scheduleDocumentResize(document: Document): void {
   const view = document.defaultView;
   if(!view) return;
@@ -427,6 +357,7 @@ function scheduleDocumentResize(document: Document): void {
   else view.setTimeout(dispatch, 0);
 }
 
+/** Builds the final Workbench structure before the map runtime starts. */
 export function upgradeWorkbenchLayout(
   document: Document,
   storage: WorkbenchStorage | null | undefined,
@@ -462,18 +393,13 @@ export function upgradeWorkbenchLayout(
     document.getElementById(id) ?? analysisDock.querySelector<HTMLElement>(`#${id}`)
   );
   const activityRail = buildActivityRail(document, language);
-  const menuList = createElement(document, 'div', 'studio-menu-list');
-  const primaryCommands = createElement(document, 'div', 'studio-command-cluster studio-command-cluster--primary');
-  const utilityCommands = createElement(document, 'div', 'studio-command-cluster studio-command-cluster--utility');
-  const menuGroups = new Map<WorkbenchMenuKey, HTMLElement>();
-  const directButtons = new Map<(typeof DIRECT_COMMAND_IDS)[number], HTMLButtonElement>();
+  const menuList = toolbar.querySelector<HTMLElement>('.studio-menu-list')!;
+  const primaryCommands = toolbar.querySelector<HTMLElement>('.studio-command-cluster--primary')!;
+  const utilityCommands = toolbar.querySelector<HTMLElement>('.studio-command-cluster--utility')!;
   const menuViews = new Map<WorkbenchMenuKey, MenuView>();
   const commandButtons = new Map<keyof typeof COMMAND_DEFINITIONS, HTMLButtonElement>();
   const auxiliaryCommandButtons = new Map<StudioCommandId, HTMLButtonElement>();
   let activeMenu: WorkbenchMenuKey | null = null;
-
-  const brandView = prepareBrand(document, header, toolbar);
-  if(!brandView) return null;
 
   menuList.setAttribute('role', 'toolbar');
   menuList.setAttribute('aria-label', language === 'zh' ? '工作台操作' : 'Workbench actions');
@@ -494,29 +420,12 @@ export function upgradeWorkbenchLayout(
   };
 
   for(const definition of MENU_DEFINITIONS) {
-    const group = createElement(document, 'div', 'studio-menu-group');
-    const trigger = createElement(document, 'button', 'studio-menu-trigger');
-    const panel = createElement(document, 'div', 'studio-menu-popup');
-    const label = createElement(document, 'span', 'studio-menu-label');
-    const menuId = `workbench-menu-${definition.key}`;
-
-    trigger.type = 'button';
-    trigger.dataset.menu = definition.key;
-    trigger.setAttribute('aria-haspopup', 'menu');
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.setAttribute('aria-controls', menuId);
+    const trigger = toolbar.querySelector<HTMLButtonElement>(`[data-menu="${definition.key}"]`);
+    const panel = toolbar.querySelector<HTMLElement>(`[data-menu-panel="${definition.key}"]`);
+    if(!trigger || !panel) continue;
     const localized = localizedLabel(definition, language);
     trigger.title = localized;
-    label.textContent = localized;
-    trigger.append(createWorkbenchIcon(document, definition.icon, { size: 17 }), label,
-      createWorkbenchIcon(document, 'chevron-down', { className: 'studio-menu-caret', size: 12 }));
-
-    panel.id = menuId;
-    panel.dataset.menuPanel = definition.key;
-    panel.setAttribute('role', 'menu');
     panel.setAttribute('aria-label', localized);
-    panel.hidden = true;
-
     for(const commandId of definition.commandIds) {
       const command = document.getElementById(commandId) as HTMLButtonElement | null;
       if(!command) continue;
@@ -533,13 +442,10 @@ export function upgradeWorkbenchLayout(
       };
       command.addEventListener('click', onCommandClick);
       cleanups.push(() => command.removeEventListener('click', onCommandClick));
-      panel.appendChild(command);
       commandButtons.set(commandId, command);
     }
 
     if(!panel.children.length) trigger.disabled = true;
-    group.append(trigger, panel);
-    menuGroups.set(definition.key, group);
     menuViews.set(definition.key, { panel, trigger });
   }
 
@@ -558,37 +464,8 @@ export function upgradeWorkbenchLayout(
     };
     command.addEventListener('click', onCommandClick);
     cleanups.push(() => command.removeEventListener('click', onCommandClick));
-    directButtons.set(id, command);
     commandButtons.set(id, command);
   }
-
-  for(const item of TOOLBAR_LAYOUT) {
-    if(item.kind === 'menu') {
-      const group = menuGroups.get(item.key);
-      if(group) primaryCommands.appendChild(group);
-    } else {
-      const command = directButtons.get(item.id);
-      if(command) {
-        const utility = item.id === 'reset-btn' || item.id === 'help-btn' || item.id === 'lang-btn';
-        (utility ? utilityCommands : primaryCommands).appendChild(command);
-      }
-    }
-  }
-  menuList.append(primaryCommands, utilityCommands);
-
-  const retainedToolbarNodes = Array.from(toolbar.querySelectorAll<HTMLElement>('[id]'))
-    .filter(node => node.id !== 'toolbar-context');
-  retainedToolbarNodes
-    .filter(node => !commandButtons.has(node.id as keyof typeof COMMAND_DEFINITIONS))
-    .forEach(node => node.remove());
-
-  toolbar.classList.add('studio-menubar');
-  toolbar.setAttribute('aria-label', 'Trail workspace');
-  toolbar.replaceChildren(brandView.brand, menuList);
-  header.classList.add('studio-topbar');
-  header.style.removeProperty('display');
-  header.removeAttribute('aria-hidden');
-  header.replaceChildren(toolbar, ...brandView.utilities);
 
   for(const [id, definition] of Object.entries(AUXILIARY_CONTROLS)) {
     const control = findAuxiliaryControl(id);
@@ -703,12 +580,8 @@ export function upgradeWorkbenchLayout(
   document.defaultView?.addEventListener('studio:language-changed', onLanguageChanged);
   cleanups.push(() => document.defaultView?.removeEventListener('studio:language-changed', onLanguageChanged));
 
-  const workspace = createElement(document, 'div', 'studio-workspace');
-  const mapStage = createElement(document, 'main', 'studio-map-stage');
-  const sidebarScrim = createElement(document, 'button', 'studio-sidebar-scrim');
-  const addEscapePanel = document.getElementById('addescape-panel');
-  const segmentPanel = document.getElementById('segment-panel');
-  const stitchPanel = document.getElementById('stitch-panel');
+  const mapStage = document.querySelector<HTMLElement>('.studio-map-stage')!;
+  const sidebarScrim = document.querySelector<HTMLButtonElement>('.studio-sidebar-scrim')!;
   mapStage.setAttribute('aria-label', 'Trail map workspace');
   sidebarScrim.type = 'button';
   sidebarScrim.setAttribute('aria-label', language === 'zh' ? '关闭路线资料库' : 'Close route library');
@@ -718,15 +591,8 @@ export function upgradeWorkbenchLayout(
   };
   sidebarScrim.addEventListener('click', onSidebarScrimClick);
   cleanups.push(() => sidebarScrim.removeEventListener('click', onSidebarScrimClick));
-  mapStage.append(map, analysisDock);
-  if(segmentPanel) mapStage.appendChild(segmentPanel);
-  if(addEscapePanel) mapStage.appendChild(addEscapePanel);
-  if(stitchPanel) mapStage.appendChild(stitchPanel);
-  workspace.append(activityRail.root, sidebarScrim, sidebarElement, mapStage);
-
   main.classList.add('studio-workbench');
   main.dataset.workbenchLayout = '3';
-  main.replaceChildren(header, workspace);
   document.documentElement.dataset.workbench = '3';
   document.documentElement.dataset.ui = 'studio-v3';
 
